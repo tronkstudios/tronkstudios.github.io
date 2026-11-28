@@ -1305,7 +1305,7 @@ export class Match {
     if (!targets.length) return false;
     this.charge = 0;
     this.pulses++;
-    this.effect(x, y, "#8cf7ff", 108);
+    this.effect(x, y, "#8cf7ff", 108, null, "pulse-field");
     for (const enemy of targets) {
       if (enemy.shield) this.cue("shield", "Escudo roto", enemy);
       enemy.shield = 0;
@@ -1491,8 +1491,8 @@ export class Match {
     return true;
   }
 
-  effect(x, y, color, radius, to = null) {
-    this.effects.push({ x, y, color, radius, to, life: 22 });
+  effect(x, y, color, radius, to = null, kind = undefined) {
+    this.effects.push({ x, y, color, radius, to, kind, life: 22 });
   }
 
   entryDefense({ spec, boss, coolingBoss, armor = 0, shield = 0, hpFactor = 1 }, wave) {
@@ -1598,7 +1598,8 @@ export class Match {
       this.effects.push({
         kind: "impact", x: enemy.x, y: enemy.y, color,
         angle: Math.atan2(enemy.y - shot.y, enemy.x - shot.x) || 0,
-        attack: shot.type, shielded: remainingShield < shield, life: 18,
+        attack: shot.type, shielded: remainingShield < shield,
+        shieldBroken: shield > 0 && remainingShield === 0, life: 18,
       });
     }
     enemy.shield = remainingShield;
@@ -1821,7 +1822,7 @@ export class Match {
     this.damage(enemy, damage, color, branch, tower, shot);
     applyDebuff(enemy);
     if (type === "splash" || spreadDebuff) {
-      this.effect(enemy.x, enemy.y, color, radius);
+      this.effect(enemy.x, enemy.y, color, radius, null, `${type}-field`);
       for (const other of this.enemies) {
         if (
           other === enemy ||
@@ -1859,7 +1860,7 @@ export class Match {
             (branch.jumpRange || 74),
       );
       if (!next) break;
-      this.effect(previous.x, previous.y, color, 0, { x: next.x, y: next.y });
+      this.effect(previous.x, previous.y, color, 0, { x: next.x, y: next.y }, "arc");
       this.damage(next, Math.round(damage * 0.72 ** i), color, branch, tower, { x: previous.x, y: previous.y, type });
       hit.add(next);
       previous = next;

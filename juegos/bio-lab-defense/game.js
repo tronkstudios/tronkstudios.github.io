@@ -16,18 +16,18 @@ import {
   VARIANT_NAMES,
   escortArmor,
   dailySetup,
-} from "./engine.js?v=44";
-import { routeCoverage, routeTeamCoverage, suggestPowerRelocation } from "./coverage.js?v=15";
-import { attachDrill } from "./drill.js?v=18";
-import { Board } from "./board.js?v=53";
+} from "./engine.js?v=45";
+import { routeCoverage, routeTeamCoverage, suggestPowerRelocation } from "./coverage.js?v=16";
+import { attachDrill } from "./drill.js?v=19";
+import { Board } from "./board.js?v=54";
 import { towerIcon, heroIcon } from "./art.js?v=5";
-import { createCodex } from "./codex.js?v=32";
+import { createCodex } from "./codex.js?v=33";
 import { Profile, dayKey } from "./profile.js?v=21";
 import { adMessage, createAdSenseProvider } from "/js/h5-rewards.js?v=7";
 import { CHAPTERS, MISSIONS } from "./campaign.js?v=17";
 import { combatAudio, sound, toggleSound, soundEnabled, unlockAudio } from "./audio.js?v=5";
 
-import { Checkpoint, restoreCheckpoint } from "./checkpoint.js?v=41";
+import { Checkpoint, restoreCheckpoint } from "./checkpoint.js?v=42";
 
 import { HEROES, CONTRACTS, MASTERY } from "./operations.js?v=8";
 

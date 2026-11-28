@@ -1,4 +1,4 @@
-import { WIDTH, HEIGHT, escortArmor } from "./engine.js?v=44";
+import { WIDTH, HEIGHT, escortArmor } from "./engine.js?v=45";
 import { towerAttack } from "./affinities.js?v=3";
 import { drawEnemyModel, drawTurretModel, drawHeroModel } from "./art.js?v=5";
 
@@ -645,15 +645,85 @@ function drawImpact(ctx, effect, life, reduced) {
   ctx.translate(effect.x, effect.y);
   ctx.rotate(effect.angle);
   ctx.globalAlpha = (life / 18) ** 1.25;
-  if (effect.shielded || reduced) {
-    circle(ctx, 0, 0, 10 + progress * 10, null, tint, 2.5);
+  if (reduced) {
+    circle(ctx, 0, 0, 12, null, tint, 2);
+  } else if (effect.shielded) {
+    const radius = 13 + (effect.shieldBroken ? 12 : 5) * progress;
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = effect.shieldBroken ? 2.8 : 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, Math.PI * 0.58, Math.PI * (effect.shieldBroken ? 0.94 : 1.42));
+    if (effect.shieldBroken) {
+      ctx.moveTo(Math.cos(Math.PI * 1.06) * radius, Math.sin(Math.PI * 1.06) * radius);
+      ctx.arc(0, 0, radius, Math.PI * 1.06, Math.PI * 1.42);
+    }
+    ctx.stroke();
   } else {
     const spread = 5 + 20 * (1 - (1 - progress) ** 2);
     circle(ctx, 0, 0, 5 * (1 - progress), "#fff4d9", tint, 2);
     for (const side of [-1, 1]) {
-      circle(ctx, spread * 0.65, side * spread * 0.4, 3 * (1 - progress), tint);
+      const x = spread * 0.65;
+      const y = side * spread * 0.4;
+      const size = 3 * (1 - progress);
+      if (effect.attack === "slow") {
+        trace(ctx, [[x - size, y], [x, y - size * 2], [x + size, y], [x, y + size * 2]]);
+        ctx.fillStyle = tint;
+        ctx.fill();
+      } else if (effect.attack === "dot") {
+        circle(ctx, x, y + progress * 7, size * 1.3, tint);
+      } else {
+        trace(ctx, [[x - 2 * size, y - side * size], [x + size, y]]);
+        ctx.strokeStyle = tint;
+        ctx.lineWidth = Math.max(1, size);
+        ctx.stroke();
+      }
     }
   }
+  ctx.restore();
+}
+
+function drawAreaEffect(ctx, effect, life, reduced) {
+  const fade = life / 22;
+  const pulse = effect.kind === "pulse-field";
+  const progress = 1 - fade;
+  ctx.save();
+  ctx.translate(effect.x, effect.y);
+  ctx.globalAlpha = fade * (pulse ? 0.92 : 0.65);
+  circle(ctx, 0, 0, effect.radius, null, effect.color, pulse ? 3 : 1.8);
+  if (!reduced) {
+    const radius = effect.radius * (1 - fade ** 3);
+    ctx.globalAlpha = fade * fade * (pulse ? 0.85 : 0.6);
+    circle(ctx, 0, 0, radius, effect.color + "16", effect.color, pulse ? 3.5 : 2);
+    if (pulse) {
+      ctx.rotate(progress * 0.3);
+      for (let marker = 0; marker < 8; marker++) {
+        trace(ctx, [[effect.radius - 7, 0], [effect.radius, 0]]);
+        ctx.strokeStyle = "#e5fbff";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.rotate(Math.PI / 4);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawArc(ctx, effect, life) {
+  const dx = effect.to.x - effect.x;
+  const dy = effect.to.y - effect.y;
+  const length = Math.hypot(dx, dy);
+  ctx.save();
+  ctx.translate(effect.x, effect.y);
+  ctx.rotate(Math.atan2(dy, dx));
+  const bend = Math.min(length * 0.19, 10) * (life / 22);
+  trace(ctx, [[0, 0], [length * 0.3, -bend], [length * 0.52, bend * 0.75], [length * 0.76, -bend * 0.4], [length, 0]]);
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = effect.color + "6b";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.strokeStyle = "#f4eaff";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -787,9 +857,11 @@ export class Board {
       ctx.restore();
     }
     const showVacantSites = movingTower || match.towerLimit == null || match.towers.length < match.towerLimit;
+    const siteOpacity = match.state === "wave" && !movingTower && !(blueprint && cursor) ? 0.4 : 1;
     for (const site of match.buildSites || []) {
       if (match.firePads.includes(site)) continue;
       ctx.save();
+      ctx.globalAlpha = siteOpacity;
       ctx.translate(site.x, site.y);
       polygon(ctx, 6, 21);
       ctx.fillStyle = "#0c2630e8";
@@ -1012,13 +1084,13 @@ export class Board {
     }
     if (match.hero) drawHero(ctx, match.hero, cursor, movingHero, skillPreview);
     const cue = match.combatCue;
-    if (cue?.until > match.time) {
+    if (cue?.until > match.time && (cue.kind !== "shield" || cue.until - match.time > 86)) {
       const markers = {
         shield: [25, "#a5eaff"], objective: [34, "#8bf9bd"], phase: [46, "#ff9a76"],
       };
       const [radius, color] = markers[cue.kind];
       circle(ctx, cue.x, cue.y, radius, null, color, 2);
-      circle(ctx, cue.x, cue.y, radius + 6, null, color + "66", 2);
+      if (cue.kind !== "shield") circle(ctx, cue.x, cue.y, radius + 6, null, color + "66", 2);
     }
     const compactCombat = ctx.canvas.clientWidth < 550;
     match.enemies.forEach((enemy) => target(ctx, enemy, match.time));
@@ -1035,7 +1107,8 @@ export class Board {
       };
     }
     for (const fx of [...match.effects.filter(effect => effect.kind !== "core-hit"), ...coreHits.filter(Boolean)]) {
-      if (reduced && fx.kind !== "impact" && fx.kind !== "core-hit") continue;
+      const area = fx.kind?.endsWith("-field");
+      if (reduced && !area && fx.kind !== "impact" && fx.kind !== "core-hit") continue;
       const life = Math.max(0, fx.life - effectFraction);
       if (life === 0) continue;
       ctx.globalAlpha = Math.min(1, life / 22);
@@ -1060,6 +1133,10 @@ export class Board {
         drawDeathBurst(ctx, fx, life);
       } else if (fx.kind === "impact") {
         drawImpact(ctx, fx, life, reduced);
+      } else if (area) {
+        drawAreaEffect(ctx, fx, life, reduced);
+      } else if (fx.kind === "arc") {
+        drawArc(ctx, fx, life);
       } else if (fx.to) {
         trace(ctx, [
           [fx.x, fx.y],
