@@ -1,4 +1,4 @@
-import { WIDTH, HEIGHT, escortArmor } from "./engine.js?v=45";
+import { WIDTH, HEIGHT, escortArmor } from "./engine.js?v=46";
 import { towerAttack } from "./affinities.js?v=3";
 import { drawEnemyModel, drawTurretModel, drawHeroModel } from "./art.js?v=5";
 
@@ -684,26 +684,66 @@ function drawImpact(ctx, effect, life, reduced) {
 
 function drawAreaEffect(ctx, effect, life, reduced) {
   const fade = life / 22;
-  const pulse = effect.kind === "pulse-field";
+  const tactical = ["pulse-field", "hero-field", "lure-field"].includes(effect.kind);
+  const inward = effect.kind === "lure-field";
   const progress = 1 - fade;
   ctx.save();
   ctx.translate(effect.x, effect.y);
-  ctx.globalAlpha = fade * (pulse ? 0.92 : 0.65);
-  circle(ctx, 0, 0, effect.radius, null, effect.color, pulse ? 3 : 1.8);
+  ctx.globalAlpha = fade * (tactical ? 0.92 : 0.65);
+  circle(ctx, 0, 0, effect.radius, null, effect.color, tactical ? 3 : 1.8);
   if (!reduced) {
-    const radius = effect.radius * (1 - fade ** 3);
-    ctx.globalAlpha = fade * fade * (pulse ? 0.85 : 0.6);
-    circle(ctx, 0, 0, radius, effect.color + "16", effect.color, pulse ? 3.5 : 2);
-    if (pulse) {
-      ctx.rotate(progress * 0.3);
+    const radius = effect.radius * (inward ? fade ** 2 : 1 - fade ** 3);
+    ctx.globalAlpha = fade * fade * (tactical ? 0.85 : 0.6);
+    circle(ctx, 0, 0, radius, effect.color + "16", effect.color, tactical ? 3.5 : 2);
+    if (tactical) {
+      ctx.rotate(progress * (inward ? -0.25 : 0.25));
       for (let marker = 0; marker < 8; marker++) {
-        trace(ctx, [[effect.radius - 7, 0], [effect.radius, 0]]);
+        const edge = inward ? Math.max(8, radius) : effect.radius;
+        trace(ctx, [[edge - 7, 0], [edge, 0]]);
         ctx.strokeStyle = "#e5fbff";
         ctx.lineWidth = 2.5;
         ctx.stroke();
         ctx.rotate(Math.PI / 4);
       }
     }
+  }
+  ctx.restore();
+}
+
+function drawRelay(ctx, effect, life, reduced) {
+  const fade = life / 22;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  trace(ctx, [[effect.x, effect.y], [effect.to.x, effect.to.y]]);
+  ctx.strokeStyle = effect.color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  circle(ctx, effect.to.x, effect.to.y, reduced ? 25 : 22 + 9 * (1 - fade), null, effect.color, 2);
+  if (!reduced) {
+    const travel = 1 - fade ** 2;
+    const x = effect.x + (effect.to.x - effect.x) * travel;
+    const y = effect.y + (effect.to.y - effect.y) * travel;
+    circle(ctx, x, y, 5, effect.color);
+    circle(ctx, x, y, 2, "#fff8d7");
+  }
+  ctx.restore();
+}
+
+function drawBossPhase(ctx, effect, life, reduced) {
+  if (effect.to.hp <= 0 || effect.to.escaped) return;
+  const fade = life / 22;
+  const radius = effect.radius + (reduced ? 0 : 16 * (1 - fade ** 2));
+  ctx.save();
+  ctx.translate(effect.to.x, effect.to.y);
+  if (!reduced) ctx.rotate((1 - fade) * 0.5);
+  ctx.globalAlpha = fade;
+  ctx.strokeStyle = effect.color;
+  ctx.lineWidth = 3;
+  for (let section = 0; section < 4; section++) {
+    const start = section * Math.PI / 2 + 0.18;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, start, start + 0.97);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -1084,9 +1124,9 @@ export class Board {
     }
     if (match.hero) drawHero(ctx, match.hero, cursor, movingHero, skillPreview);
     const cue = match.combatCue;
-    if (cue?.until > match.time && (cue.kind !== "shield" || cue.until - match.time > 86)) {
+    if (cue?.until > match.time && cue.kind !== "phase" && (cue.kind !== "shield" || cue.until - match.time > 86)) {
       const markers = {
-        shield: [25, "#a5eaff"], objective: [34, "#8bf9bd"], phase: [46, "#ff9a76"],
+        shield: [25, "#a5eaff"], objective: [34, "#8bf9bd"],
       };
       const [radius, color] = markers[cue.kind];
       circle(ctx, cue.x, cue.y, radius, null, color, 2);
@@ -1108,7 +1148,7 @@ export class Board {
     }
     for (const fx of [...match.effects.filter(effect => effect.kind !== "core-hit"), ...coreHits.filter(Boolean)]) {
       const area = fx.kind?.endsWith("-field");
-      if (reduced && !area && fx.kind !== "impact" && fx.kind !== "core-hit") continue;
+      if (reduced && !area && !["impact", "core-hit", "relay", "boss-phase"].includes(fx.kind)) continue;
       const life = Math.max(0, fx.life - effectFraction);
       if (life === 0) continue;
       ctx.globalAlpha = Math.min(1, life / 22);
@@ -1135,6 +1175,10 @@ export class Board {
         drawImpact(ctx, fx, life, reduced);
       } else if (area) {
         drawAreaEffect(ctx, fx, life, reduced);
+      } else if (fx.kind === "relay") {
+        drawRelay(ctx, fx, life, reduced);
+      } else if (fx.kind === "boss-phase") {
+        drawBossPhase(ctx, fx, life, reduced);
       } else if (fx.kind === "arc") {
         drawArc(ctx, fx, life);
       } else if (fx.to) {

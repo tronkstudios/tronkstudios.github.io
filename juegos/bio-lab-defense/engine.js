@@ -1237,7 +1237,7 @@ export class Match {
       if (!target) return false;
       hero.abilityCooldown = hero.recharge;
       target.relayUntil = this.time + 300;
-      this.effect(hero.x, hero.y, hero.color, 0, target);
+      this.effect(hero.x, hero.y, hero.color, 0, { x: target.x, y: target.y }, "relay");
       this.cue("objective", `${target.name} reactivada · 5 s`, target);
       return true;
     }
@@ -1248,7 +1248,7 @@ export class Match {
         this.anchorEnemy(enemy, hero));
       if (!pulled.length) return false;
       hero.abilityCooldown = hero.recharge;
-      this.effect(hero.x, hero.y, hero.color, hero.abilityRange);
+      this.effect(hero.x, hero.y, hero.color, hero.abilityRange, null, "lure-field");
       return true;
     }
     if (!hits.length) return false;
@@ -1270,7 +1270,7 @@ export class Match {
       if (hero.stun) enemy.stun = Math.max(enemy.stun, enemy.boss ? 34 : hero.stun);
       this.damage(enemy, hero.abilityDamage, hero.color, {}, hero);
     }
-    this.effect(hero.x, hero.y, hero.color, hero.abilityRange);
+    this.effect(hero.x, hero.y, hero.color, hero.abilityRange, null, "hero-field");
     return true;
   }
 
@@ -1720,6 +1720,8 @@ export class Match {
     const previousPhase = enemy.phase;
     const enteredSecondPhase = previousPhase === 1;
     enemy.phase = phase;
+    const phaseColor = phase === 2 && enemy.coolingBoss !== "runner" ? "#9ddcff" : "#ffae85";
+    this.effect(enemy.x, enemy.y, phaseColor, 45, enemy, "boss-phase");
     if (enemy.finale && !enemy.zero && !enemy.mirror) {
       for (let next = previousPhase + 1; next <= phase; next++)
         this.advanceFinale(enemy, enemy.finale.stages[next - 2], next);
@@ -1752,7 +1754,6 @@ export class Match {
       } else if (enteredSecondPhase) {
         enemy.shield = Math.round(enemy.maxHp * 0.29);
       }
-      this.effect(enemy.x, enemy.y, enemy.coolingBoss === "runner" ? "#ffae85" : "#9ddcff", 88);
       return;
     }
     if (enteredSecondPhase) {
@@ -1763,7 +1764,6 @@ export class Match {
       if (this.queue.length === 3) this.spawnIn = 8;
     }
     if (phase === 3) enemy.speed *= 1.5;
-    this.effect(enemy.x, enemy.y, phase === 2 ? "#9ddcff" : "#ffae85", 88);
   }
 
   advanceFinale(enemy, stage, phase) {
@@ -1786,7 +1786,6 @@ export class Match {
       this.mirrorOrders.push({ speed: 1, ...group, name: stage.name, ticks: delay });
     }
     this.cue("phase", stage.name, enemy);
-    this.effect(enemy.x, enemy.y, stage.shield ? "#9ddcff" : "#ffae85", 88);
   }
 
   hit(enemy, shot) {
