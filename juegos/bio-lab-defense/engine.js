@@ -691,9 +691,84 @@ function resolveImpact(enemy, shield, amount, { piercing = false, shred = false 
   };
 }
 
-function reserveImpact(book, shot, time) {
+// Each source renews only its own dose. A weaker tower can keep a target
+// affected after a stronger dose expires, without inheriting its potency.
+function renewStatus(doses, tower, strength, piercing, until) {
+  const active = doses.find(dose =>
+    dose.tower === tower && dose.strength === strength && dose.piercing === piercing);
+  if (active) active.until = Math.max(active.until, until);
+  else doses.push({ tower, strength, piercing, until });
+}
+
+function strongestStatus(doses, time) {
+  let strongest;
+  for (let index = doses.length - 1; index >= 0; index--) {
+    const dose = doses[index];
+    if (dose.until < time) doses.splice(index, 1);
+    else if (!strongest || dose.strength > strongest.strength ||
+        (dose.strength === strongest.strength && dose.piercing && !strongest.piercing))
+      strongest = dose;
+  }
+  return strongest;
+}
+
+const SHOT_SPEED = 10;
+const SCOUT_SPRINT = 1.35;
+
+function barrierBlocks(barrier, x, y, time) {
+  return barrier?.until > time && Math.hypot(x - barrier.x, y - barrier.y) < 115;
+}
+
+function routeSpeed(enemy, time, slowFactor) {
+  const sprint = enemy.variant === "scout" && time >= enemy.scoutReady;
+  return enemy.speed * slowFactor * (sprint ? SCOUT_SPRINT : 1);
+}
+
+// Movement has already run this tick. Near a defended waypoint, reserve the
+// shot only if it can actually intercept before the next passage or leak.
+function arrivesBeforePassage(shot, match) {
   const enemy = shot.target;
-  if (enemy.hp <= 0 || enemy.escaped) return;
+  const objective = match.defenseObjective;
+  const nearObjective = objective && objective.lane === enemy.lane && objective.waypoint === enemy.wp;
+  if (enemy.supportNode || (!nearObjective && enemy.wp !== enemy.path.points.length - 1)) return true;
+  const [endX, endY] = enemy.path.points[enemy.wp];
+  let { x, y, stun } = enemy;
+  let sx = shot.x, sy = shot.y;
+  let gap = Math.hypot(x - sx, y - sy);
+  const fullSpeed = enemy.speed * (enemy.variant === "scout" ? SCOUT_SPRINT : 1);
+  const fastest = Math.max(fullSpeed, enemy.anchor ? 0.72 : 0);
+  // Even running straight away, the target would be caught before the device.
+  if (gap * fastest <= Math.hypot(x - endX, y - endY) * (SHOT_SPEED - fastest)) return true;
+  for (let tick = match.time + 1; gap > SHOT_SPEED; tick++) {
+    sx += (x - sx) * SHOT_SPEED / gap;
+    sy += (y - sy) * SHOT_SPEED / gap;
+    if (!barrierBlocks(match.barrier, x, y, tick)) {
+      if (stun > 0) stun--;
+      else {
+        const anchor = enemy.anchor?.until > tick ? enemy.anchor : null;
+        const dx = (anchor?.x ?? endX) - x, dy = (anchor?.y ?? endY) - y;
+        const remaining = Math.hypot(dx, dy);
+        let factor = 1;
+        for (const dose of enemy.slows || [])
+          if (dose.until >= tick) factor = Math.min(factor, 1 - dose.strength);
+        const speed = anchor ? 0.72 : routeSpeed(enemy, tick, factor);
+        if (!anchor && speed >= remaining) return false;
+        if (remaining > 0) {
+          const ratio = Math.min(1, speed / remaining);
+          x += dx * ratio;
+          y += dy * ratio;
+        }
+      }
+    }
+    gap = Math.hypot(x - sx, y - sy);
+  }
+  return true;
+}
+
+function reserveImpact(book, shot, match) {
+  const enemy = shot.target;
+  if (enemy.hp <= 0 || enemy.escaped || !arrivesBeforePassage(shot, match)) return;
+  const time = match.time;
   const pending = book.get(enemy) || { hp: enemy.hp, shield: enemy.shield };
   const impact = resolveImpact(enemy, pending.shield, shot.damage, shot.branch, shot.tower, time);
   pending.shield = impact.shield;
@@ -1237,7 +1312,7 @@ export class Match {
       if (!target) return false;
       hero.abilityCooldown = hero.recharge;
       target.relayUntil = this.time + 300;
-      this.effect(hero.x, hero.y, hero.color, 0, target);
+      this.effect(hero.x, hero.y, hero.color, 0, { x: target.x, y: target.y }, "relay");
       this.cue("objective", `${target.name} reactivada · 5 s`, target);
       return true;
     }
@@ -1248,7 +1323,7 @@ export class Match {
         this.anchorEnemy(enemy, hero));
       if (!pulled.length) return false;
       hero.abilityCooldown = hero.recharge;
-      this.effect(hero.x, hero.y, hero.color, hero.abilityRange);
+      this.effect(hero.x, hero.y, hero.color, hero.abilityRange, null, "lure-field");
       return true;
     }
     if (!hits.length) return false;
@@ -1270,7 +1345,7 @@ export class Match {
       if (hero.stun) enemy.stun = Math.max(enemy.stun, enemy.boss ? 34 : hero.stun);
       this.damage(enemy, hero.abilityDamage, hero.color, {}, hero);
     }
-    this.effect(hero.x, hero.y, hero.color, hero.abilityRange);
+    this.effect(hero.x, hero.y, hero.color, hero.abilityRange, null, "hero-field");
     return true;
   }
 
@@ -1305,7 +1380,7 @@ export class Match {
     if (!targets.length) return false;
     this.charge = 0;
     this.pulses++;
-    this.effect(x, y, "#8cf7ff", 108);
+    this.effect(x, y, "#8cf7ff", 108, null, "pulse-field");
     for (const enemy of targets) {
       if (enemy.shield) this.cue("shield", "Escudo roto", enemy);
       enemy.shield = 0;
@@ -1491,8 +1566,8 @@ export class Match {
     return true;
   }
 
-  effect(x, y, color, radius, to = null) {
-    this.effects.push({ x, y, color, radius, to, life: 22 });
+  effect(x, y, color, radius, to = null, kind = undefined) {
+    this.effects.push({ x, y, color, radius, to, kind, life: 22 });
   }
 
   entryDefense({ spec, boss, coolingBoss, armor = 0, shield = 0, hpFactor = 1 }, wave) {
@@ -1598,7 +1673,8 @@ export class Match {
       this.effects.push({
         kind: "impact", x: enemy.x, y: enemy.y, color,
         angle: Math.atan2(enemy.y - shot.y, enemy.x - shot.x) || 0,
-        attack: shot.type, shielded: remainingShield < shield, life: 18,
+        attack: shot.type, shielded: remainingShield < shield,
+        shieldBroken: shield > 0 && remainingShield === 0, life: 18,
       });
     }
     enemy.shield = remainingShield;
@@ -1719,6 +1795,8 @@ export class Match {
     const previousPhase = enemy.phase;
     const enteredSecondPhase = previousPhase === 1;
     enemy.phase = phase;
+    const phaseColor = phase === 2 && enemy.coolingBoss !== "runner" ? "#9ddcff" : "#ffae85";
+    this.effect(enemy.x, enemy.y, phaseColor, 45, enemy, "boss-phase");
     if (enemy.finale && !enemy.zero && !enemy.mirror) {
       for (let next = previousPhase + 1; next <= phase; next++)
         this.advanceFinale(enemy, enemy.finale.stages[next - 2], next);
@@ -1751,7 +1829,6 @@ export class Match {
       } else if (enteredSecondPhase) {
         enemy.shield = Math.round(enemy.maxHp * 0.29);
       }
-      this.effect(enemy.x, enemy.y, enemy.coolingBoss === "runner" ? "#ffae85" : "#9ddcff", 88);
       return;
     }
     if (enteredSecondPhase) {
@@ -1762,7 +1839,6 @@ export class Match {
       if (this.queue.length === 3) this.spawnIn = 8;
     }
     if (phase === 3) enemy.speed *= 1.5;
-    this.effect(enemy.x, enemy.y, phase === 2 ? "#9ddcff" : "#ffae85", 88);
   }
 
   advanceFinale(enemy, stage, phase) {
@@ -1785,7 +1861,6 @@ export class Match {
       this.mirrorOrders.push({ speed: 1, ...group, name: stage.name, ticks: delay });
     }
     this.cue("phase", stage.name, enemy);
-    this.effect(enemy.x, enemy.y, stage.shield ? "#9ddcff" : "#ffae85", 88);
   }
 
   hit(enemy, shot) {
@@ -1796,12 +1871,9 @@ export class Match {
         const duration = branch.slow || tower?.attack?.slow || 95;
         if (this.fixedLayout && tower?.rank && target.hp > 0)
           target.chilledUntil = Math.max(target.chilledUntil || 0, this.time + duration);
-        if (duration >= target.slow) target.slowTower = tower;
+        const factor = target.boss ? 0.72 : branch.slowFactor || 0.52;
+        renewStatus(target.slows ||= [], tower, 1 - factor, false, this.time + duration);
         target.slow = Math.max(target.slow, duration);
-        target.slowFactor = Math.min(
-          target.slowFactor,
-          target.boss ? 0.72 : branch.slowFactor || 0.52,
-        );
       }
       if (type === "dot") {
         if (this.fixedLayout && tower?.id === "toxin" && target.hp > 0)
@@ -1809,19 +1881,14 @@ export class Match {
         const duration = branch.burn || 130;
         if (!target.burn) target.burnPulseIn = duration % 12 || 12;
         target.burn = Math.max(target.burn, duration);
-        const burnDamage = damage * 0.115;
-        if (burnDamage >= (target.burnDamage || 0)) {
-          target.burnDamage = burnDamage;
-          target.burnTower = tower;
-        }
-        target.burnPierces ||= !!branch.piercing;
+        renewStatus(target.burns ||= [], tower, damage * 0.115, !!branch.piercing, this.time + duration);
       }
     };
     let chilled = Number(type === "splash" && enemy.slow > 0 && enemy.hp > 0);
     this.damage(enemy, damage, color, branch, tower, shot);
     applyDebuff(enemy);
     if (type === "splash" || spreadDebuff) {
-      this.effect(enemy.x, enemy.y, color, radius);
+      this.effect(enemy.x, enemy.y, color, radius, null, `${type}-field`);
       for (const other of this.enemies) {
         if (
           other === enemy ||
@@ -1859,7 +1926,7 @@ export class Match {
             (branch.jumpRange || 74),
       );
       if (!next) break;
-      this.effect(previous.x, previous.y, color, 0, { x: next.x, y: next.y });
+      this.effect(previous.x, previous.y, color, 0, { x: next.x, y: next.y }, "arc");
       this.damage(next, Math.round(damage * 0.72 ** i), color, branch, tower, { x: previous.x, y: previous.y, type });
       hit.add(next);
       previous = next;
@@ -1933,22 +2000,20 @@ export class Match {
         enemy.burn--;
         if (--enemy.burnPulseIn === 0) {
           enemy.burnPulseIn = 12;
-          this.damage(
-            enemy,
-            enemy.burnDamage,
-            "#a3e635",
-            {
-              piercing: enemy.burnPierces,
-            },
-            enemy.burnTower,
-          );
+          const dose = strongestStatus(enemy.burns, this.time);
+          this.damage(enemy, dose.strength, "#a3e635", { piercing: dose.piercing }, dose.tower);
         }
-        if (!enemy.burn) {
-          enemy.burnDamage = 0;
-          enemy.burnPierces = false;
-          enemy.burnTower = null;
-        }
+        if (!enemy.burn) enemy.burns.length = 0;
         if (enemy.hp <= 0) continue;
+      }
+      let slowingTower;
+      if (enemy.slow > 0) {
+        const dose = strongestStatus(enemy.slows, this.time);
+        enemy.slowFactor = 1 - dose.strength;
+        slowingTower = dose.tower;
+        if (--enemy.slow === 0) enemy.slows.length = 0;
+      } else {
+        enemy.slowFactor = 1;
       }
       if (enemy.supportNode) continue;
       if (this.time % 12 === 0 && enemy.remaining > 0 &&
@@ -1958,9 +2023,7 @@ export class Match {
         enemy.coverageGaps ||= [];
         enemy.coverageGaps[enemy.wp] = (enemy.coverageGaps[enemy.wp] || 0) + 1;
       }
-      if (this.barrier?.until > this.time &&
-          Math.hypot(enemy.x - this.barrier.x, enemy.y - this.barrier.y) < 115)
-        continue;
+      if (barrierBlocks(this.barrier, enemy.x, enemy.y, this.time)) continue;
       if (enemy.stun > 0) {
         enemy.stun--;
         continue;
@@ -1987,16 +2050,9 @@ export class Match {
       const dx = x - enemy.x,
         dy = y - enemy.y;
       const distance = Math.hypot(dx, dy);
-      const sprint = enemy.variant === "scout" && this.time >= enemy.scoutReady;
-      const advance = Math.min(distance, enemy.speed * enemy.slowFactor * (sprint ? 1.35 : 1));
-      if (enemy.slow > 0) {
-        if (enemy.slowTower)
-          enemy.slowTower.slowTicks = (enemy.slowTower.slowTicks || 0) + 1;
-        if (--enemy.slow === 0) {
-          enemy.slowFactor = 1;
-          enemy.slowTower = null;
-        }
-      }
+      const advance = Math.min(distance, routeSpeed(enemy, this.time, enemy.slowFactor));
+      if (slowingTower && advance > 0)
+        slowingTower.slowTicks = (slowingTower.slowTicks || 0) + 1;
       enemy.angle = Math.atan2(dy, dx);
       enemy.remaining = enemy.path.remaining[enemy.wp] + distance - advance;
       if (advance >= distance) {
@@ -2049,7 +2105,7 @@ export class Match {
       for (const enemy of hits) this.damage(enemy, Math.round(tower.damage * this.padBonus(tower) * 0.55), tower.color, tower.branch, tower);
     }
     const committed = new Map();
-    if (!this.daily) for (const shot of this.shots) reserveImpact(committed, shot, this.time);
+    if (!this.daily) for (const shot of this.shots) reserveImpact(committed, shot, this);
     for (let index = 0; index < this.towers.length + Number(!!this.hero); index++) {
       const tower = this.towers[index] || this.hero;
       if (tower.rank && this.towerOffline(tower)) continue;
@@ -2120,7 +2176,7 @@ export class Match {
       };
       tower.firedAt = this.time;
       this.shots.push(shot);
-      if (!this.daily) reserveImpact(committed, shot, this.time);
+      if (!this.daily) reserveImpact(committed, shot, this);
     }
 
     this.shots = this.shots.filter((shot) => {
@@ -2129,12 +2185,12 @@ export class Match {
       const dx = target.x - shot.x,
         dy = target.y - shot.y,
         distance = Math.hypot(dx, dy);
-      if (distance <= 10) {
+      if (distance <= SHOT_SPEED) {
         this.hit(target, shot);
         return false;
       }
-      shot.x += (dx / distance) * 10;
-      shot.y += (dy / distance) * 10;
+      shot.x += (dx / distance) * SHOT_SPEED;
+      shot.y += (dy / distance) * SHOT_SPEED;
       return true;
     });
     this.enemies = this.enemies.filter((e) => e.hp > 0);

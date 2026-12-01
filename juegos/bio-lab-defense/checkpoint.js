@@ -1,4 +1,4 @@
-import { BLUEPRINTS, HEIGHT, Match, TARGETING, WIDTH, specializations } from "./engine.js?v=44";
+import { BLUEPRINTS, HEIGHT, Match, TARGETING, WIDTH, specializations } from "./engine.js?v=47";
 
 import { MISSIONS } from "./campaign.js?v=16";
 
