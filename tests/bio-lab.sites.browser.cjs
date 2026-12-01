@@ -87,8 +87,8 @@ const base = process.env.BASE_URL || "http://127.0.0.1:8928";
       assert.equal(await page.locator("#tactical-pause").getAttribute("aria-pressed"), "true");
       // Restore the preparation phase for the first split counter wave.
       await page.evaluate(async () => {
-        const { Match } = await import("/juegos/bio-lab-defense/engine.js?v=46");
-        const { Checkpoint } = await import("/juegos/bio-lab-defense/checkpoint.js?v=43");
+        const { Match } = await import("/juegos/bio-lab-defense/engine.js?v=47");
+        const { Checkpoint } = await import("/juegos/bio-lab-defense/checkpoint.js?v=44");
         localStorage.setItem("biolab_save_v1", JSON.stringify({ unlockedLevel: 5, stars: [2, 2, 2, 2] }));
         localStorage.removeItem("biolab_checkpoint:guest");
         const counterMatch = new Match(5, null, { fixedLayout: true });
@@ -115,6 +115,7 @@ const base = process.env.BASE_URL || "http://127.0.0.1:8928";
       const codex = page.locator("#codex");
       await codex.getByText("Láser · +50 %", { exact: true }).waitFor();
       await codex.getByText("Térmico · −50 %", { exact: true }).waitFor();
+      await codex.getByRole("button", { name: /Interferón.*desbloquea en el sector 7/ }).waitFor();
       await codex.getByRole("button", { name: "Cerrar" }).click();
       await counters.getByRole("button", { name: /Elegir Nano-Láser para la entrada B/ }).click();
       const [counterSite] = new Match(5, null, { fixedLayout: true }).buildSites;

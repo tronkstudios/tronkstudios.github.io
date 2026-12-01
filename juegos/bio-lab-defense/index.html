@@ -22,7 +22,7 @@
       href="https://tronkstudios.github.io/juegos/bio-lab-defense/"
     />
     <link rel="icon" href="/favicon.png" />
-    <link rel="stylesheet" href="./styles.css?v=48" />
+    <link rel="stylesheet" href="./styles.css?v=49" />
     <title>Bio-Lab Defense · TronkStudios</title>
   </head>
   <body>
@@ -55,12 +55,14 @@
                   <strong>Retomar partida</strong>
                   <small id="home-saved-run"></small>
                 </span>
+                <canvas class="menu-route" id="home-saved-map" width="240" height="100" aria-hidden="true"></canvas>
               </button>
               <button type="button" class="primary" id="campaign-button">
                 <span class="menu-action-copy">
                   <strong>Modo historia</strong>
                   <small id="home-story-sector"></small>
                 </span>
+                <canvas class="menu-route" id="home-story-map" width="240" height="100" aria-hidden="true"></canvas>
               </button>
             </div>
           </div>
@@ -128,15 +130,15 @@
               <label for="sector-filter">Mostrar</label>
               <select id="sector-filter">
                 <option value="all">Todos los sectores</option>
-                <option value="new">Disponibles sin completar</option>
-                <option value="stars">Completados con estrellas pendientes</option>
-                <option value="medal">Disponibles sin insignia</option>
+                <option value="new">Por completar</option>
+                <option value="stars">Estrellas pendientes</option>
+                <option value="medal">Insignias pendientes</option>
               </select>
             </div>
             <div class="campaign-filter">
               <label for="chapter-jump">Capítulo</label>
               <select id="chapter-jump"></select>
-              <button type="button" id="go-chapter">Ir al capítulo</button>
+              <button type="button" id="go-chapter" aria-label="Ir al capítulo seleccionado">Ir</button>
             </div>
           </aside>
           <div class="campaign-sectors">
@@ -154,18 +156,6 @@
             <h1 id="briefing-title"></h1>
             <p class="mission-task" id="briefing-task"></p>
           </header>
-          <div class="mission-notes">
-            <div class="radio-card">
-              <strong id="briefing-speaker"></strong>
-              <p id="briefing-voice"></p>
-            </div>
-            <p class="mission-cue" id="briefing-tip"></p>
-            <div class="mission-medal">
-              <p id="briefing-best"></p>
-              <strong id="briefing-medal"></strong>
-              <p id="briefing-medal-note"></p>
-            </div>
-          </div>
           <div class="mission-deploy">
             <button type="button" class="primary" id="launch-mission">
               Comenzar misión
@@ -199,6 +189,18 @@
             </div>
             <p id="briefing-route-event" class="route-event" hidden></p>
           </section>
+          <div class="mission-notes">
+            <div class="radio-card">
+              <strong id="briefing-speaker"></strong>
+              <p id="briefing-voice"></p>
+            </div>
+            <p class="mission-cue" id="briefing-tip"></p>
+            <div class="mission-medal">
+              <p id="briefing-best"></p>
+              <strong id="briefing-medal"></strong>
+              <p id="briefing-medal-note"></p>
+            </div>
+          </div>
         </div>
       </section>
       <section id="operations" aria-labelledby="operations-title" hidden>
@@ -248,6 +250,11 @@
           <section aria-labelledby="operations-mastery">
             <div class="operation-list-head">
               <h2 id="operations-mastery" tabindex="-1">Maestría de campaña</h2>
+              <label for="mastery-filter">Filtrar desafíos de maestría</label>
+              <select id="mastery-filter" aria-controls="mastery">
+                <option value="all">Todos los desafíos</option>
+                <option value="ready">Listos para jugar</option>
+              </select>
             </div>
             <p class="operation-empty" id="mastery-empty" role="status" hidden>Completa un capítulo para desbloquear su desafío.</p>
             <div class="operations-grid" id="mastery"></div>
@@ -323,6 +330,7 @@
               <b id="core-warning" class="map-alert" hidden>¡Núcleo en peligro!</b>
               <b id="placement-preview" hidden></b>
             </div>
+            <div id="near-board-selection" hidden></div>
             <p id="tower-coverage-affinity" class="tower-coverage-affinity" hidden></p>
             <div id="compact-incoming" aria-label="Próximos grupos"></div>
             <div id="compact-wave-beacons" role="group" aria-label="Balizas de oleada"></div>
@@ -410,7 +418,6 @@
               </div>
             </section>
             <p id="board-status" role="status"></p>
-            <div id="near-board-selection" hidden></div>
             <div id="field-alerts" aria-live="polite" hidden>
               <p id="mission-objective" hidden></p>
               <p id="battle-notice" hidden></p>
@@ -600,30 +607,32 @@
         <span class="modal-emblem" aria-hidden="true"></span>
         <div>
           <p id="modal-context" hidden></p>
-          <h2 id="modal-title"></h2>
+          <h2 id="modal-title" tabindex="-1"></h2>
         </div>
       </header>
-      <p id="modal-stars" role="img" hidden></p>
-      <dl id="modal-stats" class="modal-stats" hidden></dl>
-      <p id="modal-text"></p>
-      <section id="modal-rewards" aria-labelledby="modal-rewards-title" hidden>
-        <h3 id="modal-rewards-title">Recompensas</h3>
-        <p id="modal-medal" hidden></p>
-        <dl id="modal-reward-stats" class="modal-stats"></dl>
-      </section>
-      <button id="loss-replay" type="button" hidden>Ver repetición</button>
-      <canvas id="loss-map" width="900" height="540" role="img" hidden></canvas>
-      <section id="loss-coverage" aria-labelledby="loss-coverage-title" hidden>
-        <h3 id="loss-coverage-title">Enemigos que llegaron al núcleo</h3>
-        <ul id="loss-entries"></ul>
-        <p id="loss-gap-summary"></p>
-      </section>
+      <div id="modal-body">
+        <p id="modal-stars" role="img" hidden></p>
+        <dl id="modal-stats" class="modal-stats" hidden></dl>
+        <p id="modal-text"></p>
+        <section id="modal-rewards" aria-labelledby="modal-rewards-title" hidden>
+          <h3 id="modal-rewards-title">Recompensas</h3>
+          <p id="modal-medal" hidden></p>
+          <dl id="modal-reward-stats" class="modal-stats"></dl>
+        </section>
+        <button id="loss-replay" type="button" hidden>Ver repetición</button>
+        <canvas id="loss-map" width="900" height="540" role="img" hidden></canvas>
+        <section id="loss-coverage" aria-labelledby="loss-coverage-title" hidden>
+          <h3 id="loss-coverage-title">Enemigos que llegaron al núcleo</h3>
+          <ul id="loss-entries"></ul>
+          <p id="loss-gap-summary"></p>
+        </section>
+      </div>
       <div id="modal-actions" class="actions"></div>
     </dialog>
     <script
       src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
       defer
     ></script>
-    <script type="module" src="./game.js?v=74"></script>
+    <script type="module" src="./game.js?v=75"></script>
   </body>
 </html>

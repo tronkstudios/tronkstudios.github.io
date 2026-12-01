@@ -1,6 +1,6 @@
 import { affinityFor, towerAttack, WEAKNESS, RESISTANCE, STORY_WEAKNESS, STORY_RESISTANCE, damagePercent } from "./affinities.js?v=3";
-import { BLUEPRINTS, PATHOGEN_TYPES, BOSS_CATALOG, reactorProduction, REACTOR_FIRST_CYCLE, specializations, upgradeCost } from "./engine.js?v=46";
-import { drawEnemyModel, drawTurretModel } from "./art.js?v=5";
+import { BLUEPRINTS, PATHOGEN_TYPES, BOSS_CATALOG, reactorProduction, REACTOR_FIRST_CYCLE, specializations, upgradeCost } from "./engine.js?v=47";
+import { drawEnemyModel, drawTurretModel } from "./art.js?v=6";
 
 const towerAdvice = {
   nanolaser: "Una buena primera torre. Colócala donde su alcance cubra dos tramos del conducto.",
@@ -58,8 +58,9 @@ function element(tag, text, className) {
 
 function statistics(rows) {
   const list = element("dl", undefined, "codex-stats");
-  for (const [label, value] of rows) {
+  for (const [label, value, tone] of rows) {
     const stat = element("div");
+    if (tone) stat.dataset.tone = tone;
     stat.append(element("dt", label), element("dd", value));
     list.append(stat);
   }
@@ -87,28 +88,52 @@ function towerStats(tower) {
   ];
 }
 
-function model(entry, tower) {
-  const canvas = element("canvas", undefined, "codex-model");
-  canvas.width = canvas.height = 192;
+function model(entry, tower, thumbnail = false) {
+  const canvas = element("canvas", undefined, thumbnail ? "codex-thumb" : "codex-model");
+  canvas.width = canvas.height = thumbnail ? 64 : 192;
   canvas.setAttribute("aria-hidden", "true");
   const ctx = canvas.getContext("2d");
-  ctx.translate(96, 96);
-  ctx.scale(tower ? 2.2 : 2.05, tower ? 2.2 : 2.05);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  const scale = canvas.width / 192 * (tower ? 2.2 : 2.05);
+  ctx.scale(scale, scale);
   if (tower) drawTurretModel(ctx, entry);
   else drawEnemyModel(ctx, entry);
   canvas.style.setProperty("--model-color", entry.color);
   return canvas;
 }
 
-export function createCodex(dialog, isStory) {
+export function createCodex(dialog, getMatch) {
   const buttons = [...dialog.querySelectorAll("[data-codex-kind]")];
   const list = dialog.querySelector("#codex-list");
   const detail = dialog.querySelector("#codex-detail");
   const caption = dialog.querySelector("#codex-caption");
   const query = dialog.querySelector("#codex-query");
   const empty = dialog.querySelector("#codex-empty");
+  const thumbnails = new Map();
   let kind = "tower";
   let current;
+  let counterOrigin;
+
+  function counterTowers(attack, match) {
+    const group = element("div", undefined, "codex-counters");
+    for (const tower of BLUEPRINTS.filter(tower => towerAttack[tower.id] === attack)) {
+      const button = element("button");
+      button.type = "button";
+      const locked = match && tower.unlock > match.techLevel;
+      const cost = locked ? `Se desbloquea en el sector ${tower.unlock}` : `${tower.cost} ATP`;
+      button.append(element("strong", tower.name), element("small", cost));
+      button.dataset.tower = tower.id;
+      button.style.setProperty("--entry-color", tower.color);
+      button.onclick = () => {
+        counterOrigin = { kind, key: current.shape, name: current.name, query: query.value,
+          scroll: list.scrollTop, tower: tower.id };
+        show("tower", tower.id);
+        detail.querySelector("h3").focus();
+      };
+      group.append(button);
+    }
+    return group;
+  }
 
   function select(entry, button) {
     current = entry;
@@ -121,30 +146,60 @@ export function createCodex(dialog, isStory) {
       : (kind === "enemy" ? enemyAdvice : bossAdvice)[entry.shape];
     const heading = element("h3", entry.name);
     heading.id = "codex-entry-title";
+    heading.tabIndex = -1;
     const text = element("div");
     text.append(element("span", label, "codex-entry-type"), heading);
     const identity = element("div", undefined, "codex-identity");
     identity.append(model(entry, tower), text);
     detail.replaceChildren(identity);
+    if (tower && counterOrigin) {
+      const back = element("button", `← Volver a ${counterOrigin.name}`, "codex-back");
+      back.type = "button";
+      back.onclick = () => {
+        const origin = counterOrigin;
+        counterOrigin = null;
+        kind = origin.kind;
+        query.value = origin.query;
+        renderList(origin.key);
+        list.scrollTop = origin.scroll;
+        detail.querySelector(`[data-tower="${origin.tower}"]`)?.focus();
+      };
+      detail.prepend(back);
+    }
     if (tower) detail.append(statistics(towerStats(entry)));
     if (kind === "enemy") detail.append(statistics([
       ["Vida base", entry.hp],
       ["Velocidad base", `${number.format(entry.speed * 60)} px/s`],
       ["Recompensa base", `${entry.reward} ATP`],
     ]));
-    const story = isStory();
-    const affinity = !tower && affinityFor(entry.shape, story);
+    const match = getMatch();
+    const affinity = !tower && affinityFor(entry.shape, match?.fixedLayout);
+    const active = match?.hasAffinities ?? true;
     if (affinity) {
       const { weak, resist, weakness = WEAKNESS, resistance = RESISTANCE } = affinity;
-      detail.append(statistics([
-        ["Debilidad", `${weak} · +${damagePercent(weakness)} %`],
-        ["Resistencia", `${resist} · −${damagePercent(resistance)} %`],
-      ]), element("p", story
-        ? "Estas afinidades se aplican desde el sector 3 de Historia."
-        : `Las partidas nuevas de Historia aplican +${damagePercent(STORY_WEAKNESS)} % por debilidad y −${damagePercent(STORY_RESISTANCE)} % por resistencia desde el sector 3.`));
+      if (active) {
+        detail.append(statistics([
+          ["Debilidad", `${weak} · +${damagePercent(weakness)} %`, "weak"],
+          ["Resistencia", `${resist} · −${damagePercent(resistance)} %`, "resist"],
+        ]), element("h4", "Torres que aprovechan su debilidad"), counterTowers(weak, match));
+        if (!match) detail.append(element("p",
+          `En Historia, desde el sector 3, la debilidad suma un ${damagePercent(STORY_WEAKNESS)} % de daño y la resistencia resta un ${damagePercent(STORY_RESISTANCE)} %.`));
+      } else {
+        detail.append(element("p", match.daily ? "Las afinidades están desactivadas en el reto diario."
+          : "Las debilidades y resistencias se activan en el sector 3.", "codex-advice"));
+      }
     }
     detail.append(element("p", advice, "codex-advice"));
     if (tower) {
+      if (active && towerAttack[entry.id]) {
+        const enemies = [...PATHOGEN_TYPES, ...BOSS_CATALOG];
+        const rows = [["weak", "Eficaz contra"], ["resist", "Resisten su ataque"]].flatMap(([trait, label]) => {
+          const names = enemies.filter(enemy => affinityFor(enemy.shape)?.[trait] === towerAttack[entry.id])
+            .map(enemy => enemy.name);
+          return names.length ? [[label, names.join(" · "), trait]] : [];
+        });
+        if (rows.length) detail.append(statistics(rows));
+      }
       const combo = {
         toxin: "Corrosión + Impacto. El Ácido Lítico marca al blanco durante 3 segundos. El Fagocito ignora el 55 % de su blindaje durante ese tiempo.",
         phagocyte: "Corrosión + Impacto. Si el Ácido Lítico ha corroído al blanco, el Fagocito ignora el 55 % del blindaje.",
@@ -167,7 +222,7 @@ export function createCodex(dialog, isStory) {
     const { entries: categoryEntries, caption: description } = categories[kind];
     const terms = searchText(query.value.trim()).split(/\s+/);
     const entries = categoryEntries.filter(entry => {
-      const label = kind === "tower" ? entry.note : (kind === "enemy" ? enemyAdvice : bossAdvice)[entry.shape][0];
+      const label = kind === "tower" ? `${entry.note} ${towerAttack[entry.id] || ""}` : (kind === "enemy" ? enemyAdvice : bossAdvice)[entry.shape][0];
       const haystack = searchText(`${entry.name} ${label}`);
       return terms.every(term => haystack.includes(term));
     });
@@ -180,7 +235,9 @@ export function createCodex(dialog, isStory) {
     let selectedButton;
     list.replaceChildren(...entries.map((entry) => {
       const item = element("li");
-      const button = element("button", entry.name);
+      const button = element("button");
+      if (!thumbnails.has(entry)) thumbnails.set(entry, model(entry, kind === "tower", true));
+      button.append(thumbnails.get(entry), element("span", entry.name));
       button.type = "button";
       button.style.setProperty("--entry-color", entry.color);
       button.onclick = () => select(entry, button);
@@ -201,16 +258,21 @@ export function createCodex(dialog, isStory) {
   }
 
   query.oninput = () => {
+    counterOrigin = null;
     list.scrollTop = 0;
     renderList(current?.shape || current?.id);
   };
 
   for (const button of buttons)
-    button.onclick = () => show(button.dataset.codexKind);
+    button.onclick = () => {
+      counterOrigin = null;
+      show(button.dataset.codexKind);
+    };
 
   return {
     get open() { return dialog.open; },
     show(category = kind, key = current?.shape || current?.id) {
+      counterOrigin = null;
       dialog.showModal();
       show(category, key);
     },

@@ -20,13 +20,13 @@ const towerModels = {
 const enemyModels = {
   diplo: ["M-4-12C3-16 13-11 16-3C20 7 12 13 4 10C0 16-12 14-16 6C-22-4-15-13-4-12Z", [-7, 5], [8, -3]],
   rod: ["M-16-9H9C24-9 24 9 9 9H-16C-24 9-24-9-16-9Z", [-11, 0], [0, 1], [11, -1]],
-  spiral: ["M-23 3C-16-19-10-18-2-2S9 13 17-9L24-5C18 17 10 21 1 6S-11-11-16 9Z", [-15, -5], [3, 7], [17, 0]],
-  phage: ["M-19-6L-10-15H2L9-7L14-4L23-12L24-8L17 0L24 8L23 12L14 4L9 7L2 15H-10L-19 6Z", [-7, 0], [12, 0]],
+  spiral: ["M-22 5C-17-9-12-15-6-5S4 16 11 6Q17-2 21-9", [-13, -7], [2, 7], [16, -1]],
+  phage: ["M-19-6L-10-15H2L9-7V-3H16V3H9V7L2 15H-10L-19 6Z", [-7, 0], [12, 0]],
   cluster: ["M-20-2Q-22-10-12-13Q-7-20 0-15Q7-20 12-13Q22-11 20-2Q25 5 16 11Q11 18 3 14Q-5 21-12 14Q-21 12-20 5Z", [-13, 0], [-5, -8], [-3, 7], [7, -5], [12, 6]],
   lactobacillus: ["M-25-3L-19-10H-4L2-6H17Q26-6 26 1Q26 9 17 9H1L-5 5H-19Q-25 5-25-3Z", [-16,-3], [-7,-2], [5,1], [16,2]],
   hex: ["M-21 0L-11-16H9L21 0L9 16H-11Z", [-12,0], [0,-8], [10,0], [0,8]],
   rhinovirus: ["M-20-6L-13-16L0-19L12-15L20-5L18 8L8 17H-7L-18 8Z", [-12,-4], [0,-10], [12,-4], [8,8], [-8,8]],
-  "e-coli": ["M-22-6Q-17-15-5-13L15-8Q24-4 23 5Q22 13 12 13L-12 9Q-22 6-22-6Z M15 6Q25 2 28-9Q32-15 34-12", [-13,-4], [0,0], [13,3]],
+  "e-coli": ["M-22-6Q-17-15-5-13L15-8Q24-4 23 5Q22 13 12 13L-12 9Q-22 6-22-6Z", [-13,-4], [0,0], [13,3]],
   norovirus: ["M0-19L12-17L13-12L21-7L16 0L20 9L12 13L8 19L0 15L-9 19L-12 12L-20 7L-16 0L-21-7L-13-12L-11-17Z", [-9,-7], [9,-7], [0,0], [-8,9], [8,9]],
   plague: ["M-24-6Q-23-16-11-17Q1-16 2-8Q5-1 0 6Q-5 15-16 12Q-24 10-24-6Z M4-5Q10-14 19-10Q29-6 26 5Q23 15 13 15Q3 13 4-5Z", [-17,-8], [-5,2], [12,-5], [20,6]],
   cholera: ["M-26 3Q-22-17-2-18Q18-19 23-6Q27 7 12 13Q4 15-1 8L3 3Q10 1 12-5Q3-11-10-5L-18 7Z M14 12Q28 9 30 21", [-17,-3], [-7,-10], [6,-11], [17,2]],
@@ -112,24 +112,44 @@ export function drawTurretModel(ctx, tower) {
   ctx.drawImage(turretModel(tower), -size / 2, -size / 2, size, size);
 }
 
-export function drawEnemyModel(ctx, enemy) {
+function drawTail(ctx, shape, color, flex) {
+  ctx.beginPath();
+  if (shape === "phage") {
+    for (const side of [-1, 1]) {
+      ctx.moveTo(13, side * 2);
+      ctx.lineTo(20, side * (6 + 3 * flex));
+      ctx.lineTo(26 + 3 * flex, side * (11 - 3 * flex));
+    }
+  } else {
+    ctx.moveTo(17, 6);
+    ctx.bezierCurveTo(25, 9 + 5 * flex, 25, -9 - 5 * flex, 35, -6 + 6 * flex);
+  }
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = "#101329";
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.3;
+  ctx.stroke();
+}
+
+export function drawEnemyModel(ctx, enemy, moving = false) {
   const shape = enemy.shape;
   const key = `enemy:${shape}:${enemy.color}:${enemy.coolingBoss || !!enemy.boss}`;
   const model = sprite(key, (art) => {
     const [outline, ...nodes] = enemyModels[shape];
-    if (enemy.boss) {
-      const armor = enemy.coolingBoss === "runner"
-        ? "M-28 0L-13-16L6-12L28-21L20 0L28 21L6 12L-13 16Z"
-        : "M-24-12L-12-24L10-24L25-12V12L10 24H-12L-24 12Z";
-      paint(art, armor, "#151737", enemy.color, 2);
-      line(art, "M-13-18L-19-9 M-13 18L-19 9 M8-17L16-12 M8 17L16 12", "#ffe9b3", 2);
-    }
     const membrane = art.createRadialGradient(-8, -9, 2, 0, 0, 26);
     membrane.addColorStop(0, "#fff4df");
     membrane.addColorStop(0.4, enemy.color);
     membrane.addColorStop(1, "#1b1130");
-    paint(art, outline, membrane, "#0c1020", 3);
-    line(art, outline, enemy.color, 1.35);
+    if (shape === "spiral") {
+      line(art, outline, "#0c1020", 12);
+      line(art, outline, enemy.color, 9);
+      line(art, outline, membrane, 6.5);
+    } else {
+      paint(art, outline, membrane, "#0c1020", 3);
+      line(art, outline, enemy.color, 1.35);
+    }
     if (["rod", "e-coli", "lactobacillus"].includes(shape)) {
       line(art, "M-12-6V6 M-3-7V7 M6-7V7 M14-5V5", "#20143383", 2);
     }
@@ -144,8 +164,36 @@ export function drawEnemyModel(ctx, enemy) {
       glow(art, x - 1, y - 1, 1.7, "#fff0d0");
     }
   });
-  const width = enemy.boss ? size * 1.1 : size * 0.76;
-  ctx.drawImage(model, -width / 2, -width / 2, width, width);
+  // Use distance travelled for the gait. Slow, stun and pause then affect the
+  // pose exactly as they affect movement, even at double game speed.
+  const phase = moving ? (enemy.encounterId || 0) * 2.4 - (enemy.remaining || 0) * 0.072 : 0;
+  const flex = Math.sin(phase);
+  const scale = enemy.boss ? 1.1 : 0.76;
+  const hasTail = shape === "phage" || shape === "e-coli";
+  ctx.save();
+  ctx.scale(hasTail ? -scale : scale, scale);
+  if (enemy.boss) {
+    const plate = sprite(`armor:${enemy.coolingBoss || "boss"}:${enemy.color}`, art => {
+      const outline = enemy.coolingBoss === "runner"
+        ? "M-28 0L-13-16L6-12L28-21L20 0L28 21L6 12L-13 16Z"
+        : "M-24-12L-12-24L10-24L25-12V12L10 24H-12L-24 12Z";
+      paint(art, outline, "#151737", enemy.color, 2);
+      line(art, "M-13-18L-19-9 M-13 18L-19 9 M8-17L16-12 M8 17L16 12", "#ffe9b3", 2);
+    });
+    ctx.drawImage(plate, -size / 2, -size / 2, size, size);
+    const pulse = flex * (0.035 + (enemy.phase || 1) * 0.014);
+    ctx.scale(1 + pulse, 1 - pulse);
+  } else if (hasTail) {
+    drawTail(ctx, shape, enemy.color, flex);
+  } else if (shape === "hex" || shape === "rhinovirus" || shape === "norovirus") {
+    ctx.rotate(phase * 0.21);
+  } else if (shape === "spiral") {
+    ctx.transform(1, flex * 0.19, 0, 1 - flex * 0.08, 0, 0);
+  } else {
+    ctx.scale(1 + flex * 0.085, 1 - flex * 0.085);
+  }
+  ctx.drawImage(model, -size / 2, -size / 2, size, size);
+  ctx.restore();
 }
 
 const botModels = {

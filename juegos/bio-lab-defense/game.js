@@ -16,18 +16,18 @@ import {
   VARIANT_NAMES,
   escortArmor,
   dailySetup,
-} from "./engine.js?v=46";
-import { routeCoverage, routeTeamCoverage, suggestPowerRelocation } from "./coverage.js?v=17";
-import { attachDrill } from "./drill.js?v=20";
-import { Board } from "./board.js?v=55";
-import { towerIcon, heroIcon } from "./art.js?v=5";
-import { createCodex } from "./codex.js?v=34";
+} from "./engine.js?v=47";
+import { routeCoverage, routeTeamCoverage, suggestPowerRelocation } from "./coverage.js?v=18";
+import { attachDrill } from "./drill.js?v=21";
+import { Board } from "./board.js?v=56";
+import { towerIcon, heroIcon } from "./art.js?v=6";
+import { createCodex } from "./codex.js?v=35";
 import { Profile, dayKey } from "./profile.js?v=21";
 import { adMessage, createAdSenseProvider } from "/js/h5-rewards.js?v=7";
 import { CHAPTERS, MISSIONS } from "./campaign.js?v=17";
-import { combatAudio, sound, toggleSound, soundEnabled, unlockAudio } from "./audio.js?v=5";
+import { combatAudio, sound, toggleSound, soundEnabled, unlockAudio } from "./audio.js?v=6";
 
-import { Checkpoint, restoreCheckpoint } from "./checkpoint.js?v=43";
+import { Checkpoint, restoreCheckpoint } from "./checkpoint.js?v=44";
 
 import { HEROES, CONTRACTS, MASTERY } from "./operations.js?v=8";
 
@@ -66,7 +66,7 @@ const fireMap = $("fire-map");
 const fireBoard = new Board(fireMap);
 let fireChoices = [];
 
-const codex = createCodex($("codex"), () => screen === "field" && match?.fixedLayout);
+const codex = createCodex($("codex"), () => screen === "field" ? match : null);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const compactField = matchMedia("(max-width: 760px)");
 const ad = createAdSenseProvider(
@@ -92,6 +92,7 @@ let atpBought,
 let lastTick = performance.now(),
   accumulator = 0;
 let selectionKey = "";
+let selectionBudget;
 let briefingLevel = 1,
   lastBoss = false,
   lastPreview,
@@ -153,8 +154,9 @@ function view(name) {
 function dialogStats(id, entries) {
   const list = $(id);
   list.hidden = entries.length === 0;
-  list.replaceChildren(...entries.map(([label, value]) => {
+  list.replaceChildren(...entries.map(([label, value, fullRow]) => {
     const tile = document.createElement("div");
+    if (fullRow) tile.className = "modal-stat-detail";
     const term = document.createElement("dt");
     const description = document.createElement("dd");
     term.textContent = label;
@@ -210,7 +212,7 @@ function ask(title, message, buttons, breach = null, presentation = {}) {
     $("modal-stars").setAttribute("aria-label", `${stars} de 3 estrellas`);
   }
   dialogStats("modal-stats", stats);
-  $("modal-rewards").hidden = !reward.length;
+  $("modal-rewards").hidden = !reward.length && !medal;
   $("modal-medal").hidden = !medal;
   updateText("modal-medal", medal ? `Insignia: ${medal}` : "");
   dialogStats("modal-reward-stats", reward);
@@ -258,6 +260,9 @@ function ask(title, message, buttons, breach = null, presentation = {}) {
     }),
   );
   if (!modal.open) modal.showModal();
+  $("modal-body").scrollTop = 0;
+  if (tone === "victory" || tone === "defeat") $("modal-title").focus({ preventScroll: true });
+  else $("modal-actions").firstElementChild?.focus({ preventScroll: true });
 }
 
 function refreshProfile() {
@@ -272,6 +277,7 @@ function refreshProfile() {
     `${complete}/${MISSIONS.length} misiones · ${medals} insignias`,
   );
   const next = profile.data.unlockedLevel;
+  drawMenuRoute($("home-story-map"), sectorPreview(next).thumbnail);
   updateText("home-story-sector", complete === MISSIONS.length
     ? "Campaña completada"
     : `Sector ${next} · ${MISSIONS[next - 1].name}`);
@@ -293,7 +299,7 @@ function openOperations() {
   renderOperations();
 }
 
-for (const id of ["hero-filter", "contract-filter"])
+for (const id of ["hero-filter", "contract-filter", "mastery-filter"])
   $(id).onchange = renderOperations;
 
 function focusHeroAction(hero, action) {
@@ -348,6 +354,13 @@ function renderOperations() {
     availability.classList.toggle("operation-ready", equipped || owned);
     state.append(rarity, availability);
     const heading = tile.querySelector("h3");
+    const role = document.createElement("span");
+    role.className = "hero-role";
+    role.textContent = hero.role;
+    const separator = document.createElement("span");
+    separator.hidden = true;
+    separator.textContent = " · ";
+    heading.replaceChildren(hero.name, separator, role);
     heading.id = `hero-${hero.id}-title`;
     heading.tabIndex = -1;
     identity.append(heading, state);
@@ -376,7 +389,7 @@ function renderOperations() {
     }
     const cooldown = document.createElement("span");
     cooldown.className = "ability-cooldown";
-    cooldown.textContent = `Recarga · ${Math.ceil(hero.recharge / 60)} s`;
+    cooldown.textContent = `Recarga · ${cadence.format(hero.recharge / 60)} s`;
     abilityPanel.append(cooldown);
     const actions = document.createElement("div");
     actions.className = "operation-actions";
@@ -416,8 +429,8 @@ function renderOperations() {
     }
     return tile;
   }));
-  const activeOnly = $("contract-filter").value === "ready";
-  for (const [id, catalog] of [["contracts", CONTRACTS], ["mastery", MASTERY]]) {
+  for (const [id, catalog, filter] of [["contracts", CONTRACTS, "contract-filter"], ["mastery", MASTERY, "mastery-filter"]]) {
+    const activeOnly = $(filter).value === "ready";
     const contracts = catalog.filter(contract => !activeOnly || contractUnlocked(contract));
     $(`${id}-empty`).hidden = contracts.length !== 0;
     if (id === "contracts" && !contracts.length) {
@@ -443,7 +456,7 @@ function renderOperations() {
       const record = document.createElement("p");
       record.className = "contract-record";
       record.textContent = score ? `Récord personal · ${score.toLocaleString("es-ES")}` : "Sin récord personal";
-      tile.append(record);
+      if (unlocked || score) tile.append(record);
       if (contract.mastery) {
         const medal = document.createElement("p");
         medal.className = "contract-record";
@@ -517,6 +530,21 @@ function requestHeroAd(hero) {
 }
 
 const starThresholds = [0, 55, 90];
+function sectorPreview(level) {
+  if (!sectorPreviews.has(level)) {
+    const match = new Match(level, null, { fixedLayout: true });
+    const color = CHAPTERS[MISSIONS[level - 1].chapter].color;
+    sectorPreviews.set(level, { thumbnail: routeThumbnail(match.routes, color), limit: match.towerLimit });
+  }
+  return sectorPreviews.get(level);
+}
+
+function drawMenuRoute(canvas, thumbnail) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(thumbnail, 0, 0);
+}
+
 function victoryStars(hp) {
   return starThresholds.filter(threshold => hp >= threshold).length;
 }
@@ -547,17 +575,17 @@ function renderLevels() {
   const options = [];
   let shown = 0;
   const chapters = CHAPTERS.map((chapter, index) => {
-    const section = document.createElement("section");
+    const section = document.createElement("details");
     section.className = "chapter";
     section.id = `campaign-chapter-${index}`;
     section.style.setProperty("--chapter", chapter.color);
-    const header = document.createElement("header");
+    const header = document.createElement("summary");
     const title = document.createElement("h2");
     title.tabIndex = -1;
     title.textContent = `Capítulo ${index + 1} · ${chapter.name}`;
     const location = document.createElement("p");
     location.textContent = chapter.location;
-    header.append(title, location);
+    header.append(title);
     const sectors = document.createElement("div");
     sectors.className = "chapter-sectors";
     for (const [i, mission] of MISSIONS.entries()) {
@@ -589,11 +617,7 @@ function renderLevels() {
         : stars
           ? `${"★".repeat(stars)}${"☆".repeat(3 - stars)}${profile.data.medals[i] ? " · Insignia" : ""}`
           : level === active ? "Siguiente misión" : "Disponible";
-      if (!sectorPreviews.has(level)) {
-        const preview = new Match(level, null, { fixedLayout: true });
-        sectorPreviews.set(level, { thumbnail: routeThumbnail(preview.routes, chapter.color), limit: preview.towerLimit });
-      }
-      const { thumbnail, limit } = sectorPreviews.get(level);
+      const { thumbnail, limit } = sectorPreview(level);
       button.append(number, thumbnail, label);
       if (chapter.scenery) {
         const objective = document.createElement("small");
@@ -622,7 +646,11 @@ function renderLevels() {
     progress.max = indices.length;
     progress.value = indices.filter(i => profile.data.stars[i]).length;
     progress.setAttribute("aria-label", `${progress.value} de ${progress.max} sectores completados`);
-    section.append(header, progress, sectors);
+    const previous = $(section.id);
+    section.open = filter !== "all" || (previous?.dataset.filter === filter
+      ? previous.open : indices.some(i => i < active));
+    section.dataset.filter = filter;
+    section.append(header, location, progress, sectors);
     return section;
   });
   $("levels").replaceChildren(...chapters.filter(Boolean));
@@ -724,6 +752,7 @@ function refreshCheckpoint() {
   $("campaign-checkpoint").hidden = !saved;
   if (!saved) return;
   const { match } = saved;
+  drawMenuRoute($("home-saved-map"), routeThumbnail(match.routes, CHAPTERS[match.mission.chapter].color));
   const sector = `Sector ${match.level} · ${match.mission.name}`;
   const wave = `Oleada ${match.wave + 1}/${match.maxWaves}`;
   updateText("home-saved-run", `${sector} · ${wave}`);
@@ -1012,7 +1041,7 @@ function place(x, y, draftOnly = false) {
   if (tower) {
     selected = tower;
     blueprint = null;
-    message("Torre seleccionada. Puedes mejorarla o venderla.");
+    message(`${tower.name} seleccionada · Nivel ${tower.rank}.`);
     persistPreparation();
   } else {
     ({ x, y } = match.closestBuildSite(x, y) || { x, y });
@@ -1029,6 +1058,22 @@ function place(x, y, draftOnly = false) {
   }
   highlightDock();
   renderHUD();
+  if (tower) {
+    const panel = $("selection");
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "nearest" });
+  }
+}
+
+function closeTowerPanel() {
+  const tower = selected;
+  selected = movingTower = null;
+  powerRelocation = null;
+  renderHUD();
+  cursor = { x: tower.x, y: tower.y };
+  canvas.focus({ preventScroll: true });
+  canvas.scrollIntoView({ block: "nearest" });
+  persistPreparation();
 }
 
 function renderSelection() {
@@ -1043,7 +1088,6 @@ function renderSelection() {
         match.state,
         match.activePad(),
         movingTower === selected,
-        match.atp >= upgradeCost(selected),
         match.power?.first === null,
         !!match.defenseObjective,
         adBusy,
@@ -1051,9 +1095,13 @@ function renderSelection() {
     : blueprint?.id;
   if (key === selectionKey) return;
   selectionKey = key;
+  selectionBudget = null;
   upgradePreview = null;
   panel.classList.toggle("installed-tower", !!selected);
   const heading = document.createElement("strong");
+  heading.id = "selected-tower-title";
+  panel.setAttribute("role", "region");
+  panel.setAttribute("aria-labelledby", heading.id);
   const detail = document.createElement("p");
   if (!selected) {
     heading.textContent = blueprint?.name || "Elige una torre";
@@ -1081,7 +1129,7 @@ function renderSelection() {
   const cost = upgradeCost(tower);
   const options = document.createElement("div");
   options.className = "upgrade-options";
-  if (tower.rank < 3 && match.atp < cost) {
+  if (tower.rank < 3) {
     const budget = document.createElement("p");
     budget.id = "upgrade-shortfall";
     options.append(budget);
@@ -1096,7 +1144,6 @@ function renderSelection() {
       renderHUD();
       panel.focus({ preventScroll: true });
     });
-    improve.disabled = match.atp < cost;
     options.append(upgradeRow(tower, improve));
   } else if (tower.rank === 2) {
     for (const [choice, branch] of specializations(tower).entries()) {
@@ -1109,7 +1156,6 @@ function renderSelection() {
         renderHUD();
         panel.focus({ preventScroll: true });
       });
-      improve.disabled = match.atp < cost;
       options.append(upgradeRow(tower, improve, branch));
     }
   }
@@ -1117,7 +1163,6 @@ function renderSelection() {
     const compare = makeButton("Ensayar mejoras", () => openDrill(tower));
     compare.className = "upgrade-drill";
     compare.setAttribute("aria-haspopup", "dialog");
-    compare.disabled = match.atp < cost || match.power?.first === null || adBusy;
     options.append(compare);
   }
   const actions = document.createElement("div");
@@ -1126,7 +1171,11 @@ function renderSelection() {
     const moving = movingTower === tower;
     const relocate = makeButton(moving ? "Cancelar traslado" : "Reubicar gratis", () => {
       toggleTowerMove(tower);
-      $("relocate-tower")?.focus({ preventScroll: true });
+      if (movingTower) {
+        cursor = { x: tower.x, y: tower.y };
+        canvas.focus({ preventScroll: true });
+        canvas.scrollIntoView({ block: "nearest" });
+      } else $("relocate-tower")?.focus({ preventScroll: true });
     });
     relocate.id = "relocate-tower";
     actions.append(relocate);
@@ -1169,19 +1218,20 @@ function renderSelection() {
       if (match.sell(tower)) {
         message(`${tower.name} retirada.`);
       }
-      selected = null;
-      movingTower = null;
-      persistPreparation();
-      renderHUD();
+      closeTowerPanel();
     });
     sell.className = "sell-tower";
     actions.append(sell);
   }
   const identity = document.createElement("header");
   identity.className = "tower-identity";
-  identity.append(towerIcon(tower), heading);
+  const close = makeButton("Cerrar", closeTowerPanel);
+  close.className = "tower-dismiss";
+  close.setAttribute("aria-label", "Cerrar ficha y volver al tablero");
+  identity.append(towerIcon(tower), heading, close);
   panel.style.setProperty("--tower-accent", tower.color);
   panel.replaceChildren(identity, detail, elPerformance(tower), options, actions);
+  if (tower.rank === 3) detail.after(towerMetrics(tower));
 }
 
 function rehearsalPosition(tower) {
@@ -1207,11 +1257,11 @@ function rehearsalPosition(tower) {
 }
 
 function upgradeRow(tower, purchase, branch) {
-  const range = upgradeStats(tower, branch).range;
+  const candidate = { ...tower, ...upgradeStats(tower, branch), branch, rank: tower.rank + 1 };
   const economy = tower.type === "eco";
   const row = document.createElement("div");
   row.className = "upgrade-row";
-  const preview = { tower, range, branch, candidate: { ...tower, ...upgradeStats(tower, branch), branch, rank: tower.rank + 1 } };
+  const preview = { tower, range: candidate.range, branch, candidate };
   const label = economy ? "Ver producción" : "Ver alcance";
   const toggle = makeButton(label, () => {
     const active = upgradePreview !== preview;
@@ -1235,7 +1285,7 @@ function upgradeRow(tower, purchase, branch) {
   controls.append(purchase, toggle);
   row.append(title);
   if (branch) row.append(description);
-  row.append(upgradeForecast(tower, branch), controls);
+  row.append(towerMetrics(tower, candidate), controls);
   return row;
 }
 
@@ -1341,8 +1391,7 @@ function placementForecast(tower, point, original = null, action = "") {
   }));
 }
 
-function upgradeForecast(tower, branch) {
-  const next = upgradeStats(tower, branch);
+function towerMetrics(tower, next = tower) {
   const interval = (ticks) => cadence.format(ticks / 60);
   const preview = document.createElement("dl");
   preview.className = "upgrade-metrics";
@@ -1357,7 +1406,7 @@ function upgradeForecast(tower, branch) {
   };
   if (tower.type === "eco") {
     const before = reactorProduction(tower);
-    const after = reactorProduction({ ...tower, ...next, rank: tower.rank + 1, branch });
+    const after = reactorProduction(next);
     add("ATP/ciclo", before.output, after.output);
     add("Ciclo (s)", interval(before.ticks), interval(after.ticks));
     add("ATP/min", Math.round(before.perMinute), Math.round(after.perMinute));
@@ -1458,6 +1507,20 @@ function affinityHints({ weak, resist, weakness = WEAKNESS, resistance = RESISTA
     `Resiste ${resist} (−${damagePercent(resistance)} %)`];
 }
 
+function renderWaveTimeline(timeline) {
+  $("wave-timeline").replaceChildren(...timeline.map((group) => {
+    const item = document.createElement("li");
+    const when = document.createElement("time");
+    const seconds = group.time / (60 * speed);
+    when.textContent = seconds < 1 ? "Inicio" : `+${Math.round(seconds)} s`;
+    const directions = group.lanes.flatMap((n, lane) => n ? [`${lane ? "B" : "A"} · ${n}`] : []);
+    const detail = document.createElement("span");
+    detail.textContent = `${group.name} · ${directions.join(" / ")}`;
+    item.append(when, detail);
+    return item;
+  }));
+}
+
 function renderWavePreview(preview) {
   if (preview === lastPreview) return;
   lastPreview = preview;
@@ -1504,16 +1567,7 @@ function renderWavePreview(preview) {
     `${theme.name} · ${count} enemigos${lanes[1] ? " · Dos entradas" : ""}${final ? bossLabel : ""}`,
   );
   updateText("wave-preview-tip", `${theme.tip} ${bossTip}`.trim());
-  $("wave-timeline").replaceChildren(...timeline.map((group) => {
-    const item = document.createElement("li");
-    const when = document.createElement("time");
-    when.textContent = group.time < 60 ? "Inicio" : `+${Math.round(group.time / 60)} s`;
-    const directions = group.lanes.flatMap((n, lane) => n ? [`${lane ? "B" : "A"} · ${n}`] : []);
-    const detail = document.createElement("span");
-    detail.textContent = `${group.name} · ${directions.join(" / ")}`;
-    item.append(when, detail);
-    return item;
-  }));
+  renderWaveTimeline(timeline);
   const groups = new Map();
   for (const { spec, boss, armor, shield, variant } of order) {
     const label = boss
@@ -1710,7 +1764,7 @@ function renderFieldControls(waiting) {
     $("move-hero").setAttribute("aria-pressed", String(movingHero));
     updateText("move-hero", movingHero ? "Cancelar movimiento" : `Mover a ${hero.name}`);
     $("hero-ability").disabled = !live || tacticalPaused || hero.abilityCooldown > 0;
-    const cooldown = hero.abilityCooldown ? ` · ${Math.ceil(hero.abilityCooldown / 60)} s` : "";
+    const cooldown = hero.abilityCooldown ? ` · ${Math.ceil(hero.abilityCooldown / (60 * speed))} s` : "";
     updateText("hero-ability", hero.ability + cooldown);
   }
   const barrier = match.barrier;
@@ -2052,7 +2106,11 @@ function renderObjectiveCoverage(waiting) {
     : "Coloca una torre junto a la línea verde para interceptar a los enemigos antes de que lleguen.");
 }
 
+let nextHudRefresh = 0;
+let lastHudState;
 function renderHUD() {
+  nextHudRefresh = performance.now() + 80;
+  lastHudState = match.state;
   const focused = match.state === "wave" && match.focusTarget;
   $("focused-vitals").hidden = !focused;
   if (focused) {
@@ -2198,8 +2256,17 @@ function renderHUD() {
   $("heal").disabled =
     !waiting || checkpointLost || repaired || match.hp === 100 || profile.data.bioGems < 5;
   renderSelection();
-  if (selected && $("upgrade-shortfall"))
-    updateText("upgrade-shortfall", `Faltan ${upgradeCost(selected) - match.atp} ATP para mejorar`);
+  if (selected?.rank < 3 && selectionBudget !== match.atp) {
+    selectionBudget = match.atp;
+    const cost = upgradeCost(selected);
+    const shortfall = $("upgrade-shortfall");
+    shortfall.hidden = match.atp >= cost;
+    if (!shortfall.hidden) updateText("upgrade-shortfall", `Faltan ${cost - match.atp} ATP para mejorar`);
+    for (const button of $("selection").querySelectorAll(".upgrade-controls button:first-child"))
+      button.disabled = match.atp < cost;
+    const compare = $("selection").querySelector(".upgrade-drill");
+    if (compare) compare.disabled = match.atp < cost || match.power?.first === null || adBusy;
+  }
   if (selected && $("tower-performance"))
     updateText("tower-performance", towerReport(selected));
 }
@@ -2327,7 +2394,10 @@ function frame(now) {
         affinityProfiles: match.state === "build" && match.fixedLayout ? waveCounterProfiles : [],
         effectFraction: (finalBurst ? resultEffectTime : accumulator * speed) / (1000 / 60) },
     );
-    renderHUD();
+    // Keep the board at display refresh rate. Counters can update less often,
+    // while input handlers, phase changes and tactical warnings update immediately.
+    if (now >= nextHudRefresh || match.state !== lastHudState || match.combatCue !== lastCombatCue)
+      renderHUD();
   } else {
     accumulator = 0;
   }
@@ -2344,7 +2414,7 @@ function finish() {
   const tone = won ? "victory" : "defeat";
   const outcomeStats = [["Oleadas", `${match.wave}/${match.maxWaves}`], ["Bajas", match.kills]];
   const heroImpact = match.heroImpact();
-  if (heroImpact) outcomeStats.push(["Nanobot", heroImpact]);
+  if (heroImpact) outcomeStats.push(["Nanobot", heroImpact, true]);
   const diagnostics = breach ? `\n\n${lossReport(breach)}` : "";
   sound(won ? "victory" : "defeat");
   if (match.veteran) {
@@ -2630,7 +2700,9 @@ $("reset-sector-filter").onclick = () => {
   $("sector-filter").focus();
 };
 $("go-chapter").onclick = () => {
-  const heading = $(`campaign-chapter-${$("chapter-jump").value}`).querySelector("h2");
+  const chapter = $(`campaign-chapter-${$("chapter-jump").value}`);
+  chapter.open = true;
+  const heading = chapter.querySelector("h2");
   heading.focus({ preventScroll: true });
   heading.scrollIntoView({ block: "start" });
 };
@@ -2640,7 +2712,10 @@ $("campaign-resume-run").onclick = resumePreparation;
 $("back-campaign").onclick = () => {
   campaign();
   const sector = $(`campaign-sector-${briefingLevel}`);
-  if (sector) $("chapter-jump").value = String(MISSIONS[briefingLevel - 1].chapter);
+  if (sector) {
+    sector.closest(".chapter").open = true;
+    $("chapter-jump").value = String(MISSIONS[briefingLevel - 1].chapter);
+  }
   const destination = sector || $("resume-mission");
   destination.focus({ preventScroll: true });
   destination.scrollIntoView({ block: "nearest" });
@@ -2857,6 +2932,7 @@ $("fire-clear").onclick = () => {
 fireOrders.onclose = () => { fireChoices = []; };
 $("speed").onclick = () => {
   speed = speed === 1 ? 2 : 1;
+  if (match.state === "build") renderWaveTimeline(match.preview.timeline);
   persistPreparation();
   renderHUD();
 };
@@ -2894,14 +2970,15 @@ document.addEventListener("keydown", (event) => {
     else if (upgradePreview) $("selection").querySelector('.range-preview[aria-pressed="true"]')?.click();
     else if (movingHero) toggleBotMove();
     else if (aiming) $("pulse").click();
+    else if (selected && (event.target === canvas || $("selection").contains(event.target))) closeTowerPanel();
     else return;
     event.preventDefault();
   } else if (event.key.toLowerCase() === "p") $("tactical-pause").click();
 });
 $("pause").onclick = () => {
   const actions = [["Continuar"]];
-  if (!match.ranked && !checkpointLost && checkpoint?.raw)
-    actions.push(["Volver con guardado", campaign]);
+  const saved = !match.ranked && !checkpointLost && checkpoint?.raw;
+  if (saved) actions.push(["Volver con guardado", campaign]);
   actions.push([
     "Abandonar partida",
     () => {
@@ -2916,9 +2993,9 @@ $("pause").onclick = () => {
   ]);
   ask(
     "Partida en pausa",
-    match.ranked
-      ? "Puedes continuar la partida o abandonarla."
-      : "Puedes retomar la misión desde la última preparación guardada. Abandonar descarta el punto de esta partida.",
+    saved
+      ? "Volver con guardado conserva la última preparación de oleada. Abandonar borra ese punto."
+      : "Si abandonas, terminará esta partida.",
     actions,
     null,
     combatDialog("pause", $("sector").textContent,

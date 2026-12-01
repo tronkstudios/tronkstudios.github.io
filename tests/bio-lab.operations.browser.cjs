@@ -155,7 +155,7 @@ window.testRun = {
       for (const entry of await entries.all()) {
         await entry.tap();
         assert.equal(await codex.locator("h3").textContent(), await entry.textContent());
-        const sprite = await codex.locator("canvas").evaluate((canvas) => {
+        const sprite = await codex.locator("#codex-detail canvas").evaluate((canvas) => {
           const hasPixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
             .data.some((pixel, index) => index % 4 === 3 && pixel > 0);
           return hasPixels ? canvas.toDataURL() : null;
@@ -172,6 +172,13 @@ window.testRun = {
     await codex.getByRole("heading", { name: "Bacteriófago T4" }).waitFor();
     await codex.getByText("Láser · +25 %", { exact: true }).waitFor();
     await codex.getByText("Térmico · −25 %", { exact: true }).waitFor();
+    await codex.getByRole("button", { name: /Nano-Láser.*ATP/ }).tap();
+    assert.equal(await codex.locator("h3").textContent(), "Nano-Láser");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "codex-entry-title");
+    await codex.getByRole("button", { name: /Volver a Bacteriófago T4/ }).tap();
+    assert.equal(await search.inputValue(), "bacteriofago");
+    assert.equal(await codex.locator("#codex-list button").count(), 1);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.tower), "nanolaser");
     await search.fill("sin coincidencias");
     await codex.getByText("No hay fichas que coincidan.").waitFor();
     assert.equal(await codex.locator("#codex-detail").isVisible(), false);

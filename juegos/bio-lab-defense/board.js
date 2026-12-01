@@ -1,6 +1,6 @@
-import { WIDTH, HEIGHT, escortArmor } from "./engine.js?v=46";
+import { WIDTH, HEIGHT, escortArmor } from "./engine.js?v=47";
 import { towerAttack } from "./affinities.js?v=3";
-import { drawEnemyModel, drawTurretModel, drawHeroModel } from "./art.js?v=5";
+import { drawEnemyModel, drawTurretModel, drawHeroModel } from "./art.js?v=6";
 
 function trace(ctx, points) {
   ctx.beginPath();
@@ -314,22 +314,68 @@ function background(map, routes, chapter) {
   return base;
 }
 
-function turret(ctx, tower, chosen, recoil) {
+// The magnet and the phagocyte share mechanics with other towers but have different emitters.
+function weaponShape(tower, type = tower.type) {
+  return tower.id === "phagocyte" || tower.id === "magnet" ? tower.id : type;
+}
+
+function drawDischarge(ctx, tower, shape, recoil, reduced) {
+  ctx.globalAlpha = recoil;
+  const pulse = reduced ? 0.6 : recoil;
+  ctx.translate(tower.id === "sniper" ? 34 : 26, 0);
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = ctx.fillStyle = tower.color;
+  ctx.lineWidth = 2.5;
+  switch (shape) {
+    case "chain":
+      trace(ctx, [[-1, -7], [4, -2], [1, 1], [6, 0], [0, 7]]);
+      ctx.stroke();
+      break;
+    case "magnet":
+    case "slow":
+      trace(ctx, [[-2, -9], [6 + 4 * pulse, 0], [-2, 9]]);
+      ctx.stroke();
+      break;
+    case "dot":
+      ctx.beginPath();
+      ctx.ellipse(3, 0, 4 + 3 * pulse, 4 * pulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case "splash":
+      ctx.beginPath();
+      ctx.ellipse(7 - 5 * pulse, 0, 3 + 2 * pulse, 10 - 4 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    case "phagocyte":
+      for (const side of [-1, 1]) {
+        trace(ctx, [[-2, 8 * side], [6, 5 * side], [9 + 4 * pulse, 2 * side]]);
+        ctx.stroke();
+      }
+      break;
+    default:
+      trace(ctx, [[-2, 0], [4 + pulse * 10, 0]]);
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#efffff";
+      ctx.stroke();
+  }
+}
+
+function turret(ctx, tower, chosen, recoil, reduced) {
   ctx.save();
   ctx.translate(tower.x, tower.y);
   circle(ctx, 0, 3, 20, "#040c19bb");
   if (chosen) circle(ctx, 0, 0, 26, null, "#d3f7ff", 2);
   if (tower.branch) circle(ctx, 0, 0, 23, null, "#f7d494", 2);
   ctx.rotate(tower.angle || 0);
-  if (recoil > 0) ctx.translate(-4 * recoil, 0);
-  drawTurretModel(ctx, tower);
-  if (recoil > 0) {
-    ctx.globalAlpha = recoil;
-    trace(ctx, [[18, -5], [26, -5], [36 + recoil * 8, 0], [26, 5], [18, 5]]);
-    ctx.fillStyle = tower.color;
-    ctx.fill();
-    circle(ctx, 24, 0, 4 + recoil * 2, "#fff9dd");
+  const shape = weaponShape(tower);
+  if (recoil > 0 && !reduced) {
+    const kick = shape === "splash" || shape === "phagocyte" ? 5 : shape === "single" ? 2 : 1;
+    ctx.translate(-kick * recoil * recoil, 0);
   }
+  drawTurretModel(ctx, tower);
+  if (recoil > 0) drawDischarge(ctx, tower, shape, recoil, reduced);
   ctx.restore();
   for (let i = 0; i < tower.rank; i++)
     circle(
@@ -370,14 +416,10 @@ function drawSupportNode(ctx, node) {
     trace(ctx, [[-11, 26], [0, 34], [11, 26]]);
     ctx.stroke();
   }
-  ctx.fillStyle = "#0a1320";
-  ctx.fillRect(-24, -36, 48, 8);
-  ctx.fillStyle = node.color;
-  ctx.fillRect(-22, -34, 44 * Math.max(0, node.hp / node.maxHp), 4);
   ctx.restore();
 }
 
-function target(ctx, enemy, time) {
+function target(ctx, enemy, time, compact, moving) {
   if (enemy.supportNode) {
     drawSupportNode(ctx, enemy);
     return;
@@ -407,17 +449,21 @@ function target(ctx, enemy, time) {
     circle(ctx, 0, 0, 20, null, "#ffc286", 2);
     ctx.restore();
   }
-  if (enemy.stun) circle(ctx, 0, 0, enemy.boss ? 30 : 18, null, "#e9edff", 2);
-  if (enemy.slow) circle(ctx, 0, 0, enemy.boss ? 29 : 16, null, "#97e9ff", 2);
-  if (enemy.burn) circle(ctx, 0, 0, enemy.boss ? 32 : 19, null, "#b4ef68", 1.5);
-  if (enemy.corrodedUntil > time || enemy.anchor?.until > time) {
+  if (enemy.anchor?.until > time) {
+    const dx = enemy.anchor.x - enemy.x;
+    const dy = enemy.anchor.y - enemy.y;
     ctx.save();
-    ctx.setLineDash([5, 4]);
-    circle(ctx, 0, 0, enemy.boss ? 37 : 24, null, enemy.anchor?.until > time ? "#c2b1ff" : "#c5ff81", 2);
+    ctx.setLineDash([4, 5]);
+    trace(ctx, [[0, 0], [dx, dy]]);
+    ctx.strokeStyle = "#c2b1ffb3";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    circle(ctx, dx, dy, 5, "#251e3e", "#d6c5ff", 2);
     ctx.restore();
   }
   const marker = enemy.markedUntil > time ? "#ffe3a0"
-    : enemy.frozenUntil > time ? "#9be9ff" : (enemy.exposedUntil > time || enemy.moduleExposureUntil > time) ? "#daaaff" : null;
+    : (enemy.exposedUntil > time || enemy.moduleExposureUntil > time) ? "#daaaff" : null;
   if (marker) {
     ctx.save();
     ctx.setLineDash([4, 4]);
@@ -426,28 +472,76 @@ function target(ctx, enemy, time) {
   }
   ctx.save();
   ctx.rotate(enemy.angle);
-  drawEnemyModel(ctx, enemy);
+  drawEnemyModel(ctx, enemy, moving);
   ctx.restore();
-  if (enemy.shield > 0)
-    circle(ctx, 0, 0, enemy.boss ? 35 : 22, null, "#91dfff", 2);
+  // Each status occupies a different edge so combined attacks remain readable.
+  if (compact) ctx.scale(1.25, 1.25);
+  const rim = enemy.boss ? 29 : 17;
+  if (enemy.slow || enemy.chilledUntil > time || enemy.frozenUntil > time) {
+    const crystal = enemy.frozenUntil > time ? 1.35 : 1;
+    ctx.save();
+    ctx.translate(-rim, 4);
+    ctx.scale(crystal, crystal);
+    trace(ctx, [[-5, 0], [-1, -8], [4, -2], [0, 6]]);
+    ctx.closePath();
+    ctx.fillStyle = "#a4eaff";
+    ctx.fill();
+    ctx.strokeStyle = "#244459";
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (enemy.burn || enemy.corrodedUntil > time) {
+    circle(ctx, rim, 4, 4.5, "#bcf67e", "#2b462e", 1.6);
+    circle(ctx, rim - 4, 11, 2.5, "#deffa6", "#2b462e", 1.2);
+  }
+  if (enemy.stun) {
+    trace(ctx, [[-2, rim - 1], [5, rim - 1], [1, rim + 4], [4, rim + 4], [-4, rim + 11], [-2, rim + 6], [-5, rim + 6]]);
+    ctx.closePath();
+    ctx.fillStyle = "#fff0b6";
+    ctx.fill();
+    ctx.strokeStyle = "#4d3743";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-function drawEnemyHealth(ctx, enemy, compact) {
-  if (enemy.supportNode) return;
+function drawEnemyHealth(ctx, enemy, compact, time, damageHistory) {
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
-  const width = enemy.boss ? 52 : compact ? 34 : 25;
-  const y = enemy.boss ? -39 : compact ? -25 : -22;
+  const width = enemy.boss ? 52 : enemy.supportNode ? 44 : compact ? 34 : 25;
+  const y = enemy.boss ? -39 : enemy.supportNode ? -34 : compact ? -25 : -22;
   const barHeight = compact ? 7 : 5;
-  const health = Math.max(0, enemy.hp / enemy.maxHp);
+  const health = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp));
+  let trail = damageHistory.get(enemy);
+  if (!trail) {
+    trail = { health, from: health, hitAt: time };
+    damageHistory.set(enemy, trail);
+  }
+  const elapsed = Math.max(0, time - trail.hitAt - 5);
+  const tail = Math.max(0, 1 - elapsed / 17);
+  const previous = trail.health + (trail.from - trail.health) * tail * tail;
+  if (health !== trail.health) {
+    trail.from = health < trail.health ? previous : health;
+    trail.health = health;
+    trail.hitAt = time;
+  }
+  const shieldHeight = enemy.shield > 0 ? (compact ? 4 : 3) : 0;
   ctx.fillStyle = "#030811";
-  ctx.fillRect(-width / 2 - 2, y - 2, width + 4, barHeight + 4);
+  ctx.fillRect(-width / 2 - 2, y - 2 - shieldHeight, width + 4, barHeight + 4 + shieldHeight);
   ctx.fillStyle = "#354555";
   ctx.fillRect(-width / 2, y, width, barHeight);
-  ctx.fillStyle = health < 0.3 ? "#ff7a70" : enemy.boss ? "#ffbc79" : "#9cf0bd";
+  if (previous > health) {
+    ctx.fillStyle = "#f7d8a8";
+    ctx.fillRect(-width / 2 + width * health, y, width * (previous - health), barHeight);
+  }
+  ctx.fillStyle = health < 0.3 ? "#ff7a70" : enemy.boss ? "#ffbc79" : enemy.supportNode ? enemy.color : "#9cf0bd";
   ctx.fillRect(-width / 2, y, width * health, barHeight);
   if (enemy.shield > 0) {
+    // Shield and health share a scale, including shields granted during a boss phase.
+    ctx.fillStyle = "#a8edff";
+    ctx.fillRect(-width / 2, y - shieldHeight - 1, width * Math.min(1, enemy.shield / enemy.maxHp), shieldHeight);
     const badgeRadius = compact ? 7 : 5;
     const badgeX = width / 2 + badgeRadius + 3;
     trace(ctx, [[badgeX - badgeRadius, y - 1], [badgeX + badgeRadius, y - 1], [badgeX + badgeRadius - 1, y + 5],
@@ -579,7 +673,8 @@ const fragmentShapes = {
   tuberculosis: "capsule", diphtheria: "capsule", plague: "capsule",
   spiral: "curve", cholera: "curve",
   phage: "shard", hex: "shard", norovirus: "shard",
-  rhinovirus: "shard", polio: "shard",
+  rhinovirus: "shard", polio: "shard", smallpox: "plate",
+  diplo: "pair", influenza: "spike", measles: "spike",
 };
 
 function drawDeathBurst(ctx, effect, life) {
@@ -626,6 +721,14 @@ function drawDeathBurst(ctx, effect, life) {
     if (shape === "shard") {
       trace(ctx, [[-size, -size], [size * 1.8, 0], [-size * 0.5, size]]);
       ctx.fill();
+    } else if (shape === "spike") {
+      trace(ctx, [[-size, size], [-size * 0.9, -size], [0, -size * 2], [size, 0]]);
+      ctx.fill();
+    } else if (shape === "plate") {
+      ctx.fillRect(-size * 1.4, -size, size * 2.8, size * 1.6);
+    } else if (shape === "pair") {
+      circle(ctx, -size * 0.65, 0, size, effect.color);
+      circle(ctx, size * 0.75, -size * 0.35, size * 0.8, effect.color);
     } else {
       ctx.beginPath();
       ctx.moveTo(-size * 1.3, 0);
@@ -645,9 +748,7 @@ function drawImpact(ctx, effect, life, reduced) {
   ctx.translate(effect.x, effect.y);
   ctx.rotate(effect.angle);
   ctx.globalAlpha = (life / 18) ** 1.25;
-  if (reduced) {
-    circle(ctx, 0, 0, 12, null, tint, 2);
-  } else if (effect.shielded) {
+  if (effect.shielded) {
     const radius = 13 + (effect.shieldBroken ? 12 : 5) * progress;
     ctx.strokeStyle = tint;
     ctx.lineWidth = effect.shieldBroken ? 2.8 : 2;
@@ -658,6 +759,8 @@ function drawImpact(ctx, effect, life, reduced) {
       ctx.arc(0, 0, radius, Math.PI * 1.06, Math.PI * 1.42);
     }
     ctx.stroke();
+  } else if (reduced) {
+    circle(ctx, 0, 0, 12, null, tint, 2);
   } else {
     const spread = 5 + 20 * (1 - (1 - progress) ** 2);
     circle(ctx, 0, 0, 5 * (1 - progress), "#fff4d9", tint, 2);
@@ -748,14 +851,14 @@ function drawBossPhase(ctx, effect, life, reduced) {
   ctx.restore();
 }
 
-function drawArc(ctx, effect, life) {
+function drawArc(ctx, effect, life, reduced) {
   const dx = effect.to.x - effect.x;
   const dy = effect.to.y - effect.y;
   const length = Math.hypot(dx, dy);
   ctx.save();
   ctx.translate(effect.x, effect.y);
   ctx.rotate(Math.atan2(dy, dx));
-  const bend = Math.min(length * 0.19, 10) * (life / 22);
+  const bend = reduced ? 0 : Math.min(length * 0.19, 10) * (life / 22);
   trace(ctx, [[0, 0], [length * 0.3, -bend], [length * 0.52, bend * 0.75], [length * 0.76, -bend * 0.4], [length, 0]]);
   ctx.lineJoin = "round";
   ctx.strokeStyle = effect.color + "6b";
@@ -775,40 +878,88 @@ function drawProjectile(ctx, shot, time, fraction, reduced) {
   const advance = Math.min(distance, fraction * 10);
   const x = shot.x + Math.cos(angle) * advance;
   const y = shot.y + Math.sin(angle) * advance;
-  if (reduced) {
-    circle(ctx, x, y, 4, shot.color);
-    return;
-  }
-
+  const muzzle = shot.tower.id === "sniper" ? 34 : 26;
+  const clearance = shot.tower.rank ? Math.hypot(x - shot.tower.x, y - shot.tower.y) - muzzle : Infinity;
+  if (clearance < 0) return;
+  const shape = weaponShape(shot.tower, shot.type);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  ctx.lineCap = "round";
-  const length = shot.tower.id === "sniper" ? 29 : shot.type === "splash" ? 19 : 13;
-  const trail = ctx.createLinearGradient(-length, 0, 0, 0);
-  trail.addColorStop(0, shot.color + "00");
-  trail.addColorStop(1, shot.color + "e0");
-  trace(ctx, [[-length, 0], [0, 0]]);
-  ctx.strokeStyle = trail;
-  ctx.lineWidth = shot.type === "splash" ? 5 : 3;
-  ctx.stroke();
-
-  if (shot.type === "chain") {
-    trace(ctx, [[-length, -2], [-8, 3], [-5, -3], [0, 0]]);
-    ctx.strokeStyle = "#eecfff";
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
-  } else if (shot.type === "slow") {
-    ctx.rotate(time * 0.12);
-    polygon(ctx, 4, 5);
-    ctx.fillStyle = shot.color;
-    ctx.fill();
-  } else {
-    const size = shot.type === "splash" ? 5.5 : 3.5;
-    circle(ctx, 0, 0, size + 2, shot.color + "40");
-    circle(ctx, 0, 0, size, shot.color);
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.fillStyle = ctx.strokeStyle = shot.color;
+  const phase = reduced ? 0 : Math.sin(time * 0.24);
+  switch (shape) {
+    case "single": {
+      const length = shot.tower.id === "sniper" ? 28 : 16;
+      trace(ctx, [[-Math.min(reduced ? 10 : length, clearance), 0], [2, 0]]);
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      trace(ctx, [[-Math.min(6, clearance), 0], [2, 0]]);
+      ctx.strokeStyle = "#f0ffff";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      break;
+    }
+    case "slow":
+      trace(ctx, [[-8, 0], [-2, -4.5], [7, 0], [-2, 4.5]]);
+      ctx.fill();
+      trace(ctx, [[-6, 0], [4, 0], [-2, -3]]);
+      ctx.strokeStyle = "#e9faff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      break;
+    case "magnet":
+      ctx.lineWidth = 2.8;
+      for (const start of [-8, -2]) {
+        ctx.beginPath();
+        ctx.arc(start, 0, 6, -1.1, 1.1);
+        ctx.stroke();
+      }
+      break;
+    case "dot":
+      // The pointed tail and two detached drops keep acid distinct against dark lanes.
+      ctx.beginPath();
+      ctx.moveTo(-9, 0);
+      ctx.quadraticCurveTo(2, -9, 5, -2);
+      ctx.quadraticCurveTo(9, 7, -2, 4);
+      ctx.closePath();
+      ctx.fill();
+      circle(ctx, 1, -1.6, 1.6, "#ecffc7");
+      if (!reduced) {
+        circle(ctx, -12, 1 + phase * 2, 2.4, shot.color);
+        circle(ctx, -17, -1 - phase, 1.3, shot.color);
+      }
+      break;
+    case "chain":
+      trace(ctx, [[-16, 0], [-9, -4 - phase], [-8, 2 + phase], [-2, -3], [4, 0]]);
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+      ctx.strokeStyle = "#f3e7ff";
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+      break;
+    case "splash": {
+      const size = shot.tower.id === "omega" ? 7 : 5.5;
+      circle(ctx, 0, 0, size, shot.color);
+      circle(ctx, 1, -0.5, size * 0.5, "#fff0e6");
+      ctx.beginPath();
+      ctx.ellipse(-2, 0, 3, size + 2, phase * 0.45, 0, Math.PI * 2);
+      ctx.strokeStyle = shot.color;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      break;
+    }
+    case "phagocyte":
+      polygon(ctx, 6, 6.5);
+      ctx.fill();
+      trace(ctx, [[-3, -3], [1, 0], [-3, 3]]);
+      ctx.strokeStyle = "#164938";
+      ctx.lineWidth = 2.3;
+      ctx.stroke();
+      break;
+    default:
+      circle(ctx, 0, 0, 4, shot.color);
   }
-  circle(ctx, 0, 0, 1.8, "#fafaff");
   ctx.restore();
 }
 
@@ -816,6 +967,7 @@ export class Board {
   constructor(canvas) {
     this.ctx = canvas.getContext("2d");
     this.buffers = new Map();
+    this.damageHistory = new WeakMap();
   }
 
   draw(
@@ -1101,7 +1253,7 @@ export class Board {
     }
     match.towers.forEach((tower) =>
       turret(ctx, tower, tower === selected || tower === hovered,
-        reduced || tower.firedAt == null ? 0 : Math.max(0, 1 - (match.time + effectFraction - tower.firedAt) / 10)),
+        tower.firedAt == null ? 0 : Math.max(0, 1 - (match.time + effectFraction - tower.firedAt) / 10), reduced),
     );
     if (fireCoverage)
       for (const tower of fireCoverage)
@@ -1133,7 +1285,7 @@ export class Board {
       if (cue.kind !== "shield") circle(ctx, cue.x, cue.y, radius + 6, null, color + "66", 2);
     }
     const compactCombat = ctx.canvas.clientWidth < 550;
-    match.enemies.forEach((enemy) => target(ctx, enemy, match.time));
+    match.enemies.forEach((enemy) => target(ctx, enemy, match.time, compactCombat, !reduced && match.state === "wave"));
     for (const shot of match.shots)
       drawProjectile(ctx, shot, match.time + effectFraction, effectFraction, reduced);
 
@@ -1148,7 +1300,7 @@ export class Board {
     }
     for (const fx of [...match.effects.filter(effect => effect.kind !== "core-hit"), ...coreHits.filter(Boolean)]) {
       const area = fx.kind?.endsWith("-field");
-      if (reduced && !area && !["impact", "core-hit", "relay", "boss-phase"].includes(fx.kind)) continue;
+      if (reduced && !area && !["impact", "core-hit", "relay", "boss-phase", "arc"].includes(fx.kind)) continue;
       const life = Math.max(0, fx.life - effectFraction);
       if (life === 0) continue;
       ctx.globalAlpha = Math.min(1, life / 22);
@@ -1180,7 +1332,7 @@ export class Board {
       } else if (fx.kind === "boss-phase") {
         drawBossPhase(ctx, fx, life, reduced);
       } else if (fx.kind === "arc") {
-        drawArc(ctx, fx, life);
+        drawArc(ctx, fx, life, reduced);
       } else if (fx.to) {
         trace(ctx, [
           [fx.x, fx.y],
@@ -1217,6 +1369,7 @@ export class Board {
       }
       ctx.restore();
     }
-    for (const enemy of match.enemies) drawEnemyHealth(ctx, enemy, compactCombat);
+    for (const enemy of match.enemies)
+      drawEnemyHealth(ctx, enemy, compactCombat, match.time + effectFraction, this.damageHistory);
   }
 }

@@ -1129,3 +1129,135 @@ test("the precision forecast includes the mobile emitter multiplier used on impa
   match.damage(target, tower.damage, tower.color, {}, tower);
   assert.equal(estimate.damage, initial - target.hp);
 });
+
+test("a nearby tower intercepts a leak when another lethal shot cannot reach the core or console in time", () => {
+  for (const level of [1, 2]) {
+    for (const distant of [false, true]) {
+      const match = new Match(level);
+      match.startWave();
+      match.spawn();
+      match.queue = [];
+      const [enemy] = match.enemies;
+      const wp = match.defenseObjective?.waypoint ?? enemy.path.points.length - 1;
+      const [endX, endY] = enemy.path.points[wp];
+      const [startX, startY] = enemy.path.points[wp - 1];
+      const length = Math.hypot(startX - endX, startY - endY);
+      const x = endX + 4 * (startX - endX) / length;
+      const y = endY + 4 * (startY - endY) / length;
+      Object.assign(enemy, { wp, x, y, speed: 1, hp: 8 });
+      const backup = { ...BLUEPRINTS[0], x, y, rank: 1, cooldown: 0, inflicted: 0, defeated: 0 };
+      match.towers.push(backup);
+      const prior = { ...backup, x: x + (distant ? 110 : 1) };
+      match.shots.push({ ...prior, target: enemy, tower: prior, branch: {} });
+      match.tick();
+      assert.equal(match.kills, 1);
+      assert.equal(backup.defeated, Number(distant));
+      assert.equal(prior.defeated, Number(!distant));
+      assert.equal(match.hp, 100);
+      if (match.console) assert.equal(match.console.hp, 4);
+    }
+  }
+});
+
+test("last-line reservations respect scout acceleration and the bounds and expiry of control effects", () => {
+  const scenarios = [
+    { status: "distant barrier", fromCore: 8, gun: 80 },
+    { status: "brief barrier", fromCore: 8, gun: 80 },
+    { status: "sustained barrier", fromCore: 8, gun: 80, timely: true },
+    { status: "stun", fromCore: 8, gun: 80 },
+    { status: "brief pull", fromCore: 8, gun: 80 },
+    { status: "thaw", fromCore: 8, gun: 60 },
+    { status: "sprint", fromCore: 15, gun: 60 },
+    { status: "upcoming sprint", fromCore: 16, gun: 69 },
+  ];
+  for (const { status, fromCore, gun, timely = false } of scenarios) {
+    for (const withBackup of [false, true]) {
+      const match = new Match(1);
+      match.startWave();
+      match.spawn();
+      match.queue = [];
+      const [enemy] = match.enemies;
+      const points = enemy.path.points;
+      const [coreX, coreY] = points.at(-1);
+      const [prevX, prevY] = points.at(-2);
+      const length = Math.hypot(prevX - coreX, prevY - coreY);
+      const point = distance => ({
+        x: coreX + distance * (prevX - coreX) / length,
+        y: coreY + distance * (prevY - coreY) / length,
+      });
+      Object.assign(enemy, point(fromCore), { wp: points.length - 1, speed: 2, hp: 8 });
+      if (status.includes("barrier"))
+        match.barrier = { ...point(status === "distant barrier" ? 200 : 0), until: status === "brief barrier" ? 3 : 50 };
+      if (status === "stun") enemy.stun = 2;
+      if (status === "brief pull") enemy.anchor = { ...point(fromCore + 1), until: 3, outside: [] };
+      if (status === "thaw") match.hit(enemy, { damage: 1, type: "slow", branch: { slow: 1, slowFactor: 0.4 } });
+      if (status.includes("sprint"))
+        Object.assign(enemy, { variant: "scout", scoutReady: status === "sprint" ? 0 : 3 });
+      const backup = { ...BLUEPRINTS[0], ...point(fromCore), rank: 1, cooldown: 0, inflicted: 0, defeated: 0 };
+      const prior = { ...backup, ...point(gun) };
+      match.shots.push({ ...prior, target: enemy, tower: prior, branch: {} });
+      if (withBackup) match.towers.push(backup);
+      match.tick();
+      if (withBackup) assert.equal(backup.firedAt === match.time, !timely, status);
+      for (let i = 0; i < 90 && match.state === "wave"; i++) match.tick();
+      assert.equal(match.kills, Number(withBackup || timely), status);
+      assert.equal(prior.defeated, Number(timely), status);
+    }
+  }
+});
+
+test("overlapping slows expire per source and only credit actual slowed movement", () => {
+  const match = new Match(1);
+  match.startWave();
+  match.spawn();
+  match.queue = [];
+  const [enemy] = match.enemies;
+  Object.assign(enemy, { hp: 1000, speed: 1 });
+  const apply = (tower, factor, duration) => match.hit(enemy, {
+    type: "slow", tower, branch: { slow: duration, slowFactor: factor }, damage: 1, color: "#fff",
+  });
+  const strong = { slowTicks: 0, inflicted: 0 };
+  const weak = { slowTicks: 0, inflicted: 0 };
+  apply(strong, 0.25, 4);
+  match.tick();
+  match.tick();
+  apply(weak, 0.7, 7);
+  enemy.stun = 2;
+  match.tick();
+  match.tick();
+  const x = enemy.x;
+  match.tick();
+  assert.ok(Math.abs(Math.abs(x - enemy.x) - 0.7) < 1e-8);
+  assert.equal(strong.slowTicks, 2);
+  assert.equal(weak.slowTicks, 1);
+  for (let tick = 0; tick < 4; tick++) match.tick();
+  assert.equal(enemy.slow, 0);
+  assert.equal(weak.slowTicks, 5);
+});
+
+test("overlapping acid keeps damage, piercing and kill credit with the active dose", () => {
+  const match = new Match(1);
+  match.startWave();
+  match.spawn();
+  match.queue = [];
+  const [enemy] = match.enemies;
+  Object.assign(enemy, { hp: 1000, armor: 8, speed: 0 });
+  const strong = { inflicted: 0, defeated: 0 };
+  const weak = { inflicted: 0, defeated: 0 };
+  const dose = (tower, damage, burn, piercing) => match.hit(enemy, {
+    type: "dot", tower, branch: { burn, piercing }, damage, color: "#fff",
+  });
+  dose(strong, 100, 24, false);
+  for (let i = 0; i < 10; i++) match.tick();
+  dose(weak, 20, 30, true);
+  const hp = enemy.hp;
+  const strongCredit = strong.inflicted;
+  for (let i = 0; i < 14; i++) match.tick();
+  const armoredPulse = 100 * 0.115 * 0.35;
+  assert.ok(Math.abs(hp - enemy.hp - armoredPulse * 2) < 1e-8);
+  assert.ok(Math.abs(strong.inflicted - strongCredit - armoredPulse * 2) < 1e-8);
+  enemy.hp = 2;
+  for (let i = 0; i < 12; i++) match.tick();
+  assert.equal(weak.defeated, 1);
+  assert.equal(strong.defeated, 0);
+});
