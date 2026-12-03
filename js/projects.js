@@ -605,6 +605,17 @@ function renderProjectSections() {
   initializeCardImageFallbacks();
 }
 
+// El alta de un proyecto crea su fila de lanzamiento. Esa fila se conserva
+// al borrar el proyecto y, a diferencia de una ficha oculta, es pública.
+async function registeredStudioProjectIds() {
+  const { data, error } = await supabaseClient
+    .from("game_releases")
+    .select("project_id")
+    .in("project_id", Object.keys(STUDIO_PROJECTS));
+
+  return { ids: new Set((data || []).map((row) => row.project_id)), error };
+}
+
 async function loadProjectsFromDb() {
   if (typeof isSupabaseConfigured !== "function" || !isSupabaseConfigured()) {
     return;
@@ -616,8 +627,16 @@ async function loadProjectsFromDb() {
     .order("sort_order", { ascending: true })
     .order("title", { ascending: true });
 
-  // Sin proyectos.sql (o vacía): se quedan los de este archivo
-  if (error || !data || !data.length) {
+  if (error || !data) {
+    return;
+  }
+
+  const storedIds = new Set(data.map((row) => row.id));
+  const pending = Object.entries(STUDIO_PROJECTS).filter(([id]) => !storedIds.has(id));
+  const registered = pending.length ? (await registeredStudioProjectIds()).ids : new Set();
+
+  // Si el catálogo aún está vacío, conserva las tarjetas del sitio.
+  if (!data.length && !registered.size) {
     return;
   }
 
@@ -630,10 +649,8 @@ async function loadProjectsFromDb() {
     }
   });
 
-  // Una fila oculta también prevalece sobre la ficha del catálogo.
-  const storedIds = new Set(data.map((row) => row.id));
-  Object.entries(STUDIO_PROJECTS).forEach(([id, project]) => {
-    if (!storedIds.has(id)) {
+  pending.forEach(([id, project]) => {
+    if (!registered.has(id)) {
       PROJECTS[id] = project;
     }
   });

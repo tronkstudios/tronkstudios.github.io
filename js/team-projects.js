@@ -86,12 +86,69 @@ async function uploadProjectImage(file) {
 
 /* ---------- Lista de juegos ---------- */
 
-async function renderTeamProjects(content) {
-  const { data, error } = await supabaseClient
+function fetchTeamProjects() {
+  return supabaseClient
     .from("projects")
     .select("*")
     .order("sort_order", { ascending: true })
     .order("title", { ascending: true });
+}
+
+async function registerStudioProjects(rows) {
+  const existing = new Set(rows.map((row) => row.id));
+  const pending = Object.entries(STUDIO_PROJECTS).filter(([id]) => !existing.has(id));
+
+  if (!pending.length) {
+    return false;
+  }
+
+  const { ids, error } = await registeredStudioProjectIds();
+
+  if (error) {
+    teamMessage(`No se pudo comprobar el catálogo: ${error.message}`, "error");
+    return false;
+  }
+
+  const lastOrder = Math.max(0, ...rows.map((row) => row.sort_order));
+  const projects = pending.filter(([id]) => !ids.has(id)).map(([id, project], index) => ({
+    id,
+    title: project.title,
+    section: project.section,
+    category: project.category,
+    genre: project.genre,
+    platforms: project.platforms,
+    status: project.status,
+    description: project.description.join("\n\n"),
+    image: project.image,
+    image_alt: project.imageAlt,
+    sort_order: lastOrder + index + 1
+  }));
+
+  if (!projects.length) {
+    return false;
+  }
+
+  const { error: insertError } = await supabaseClient.from("projects")
+    .upsert(projects, { onConflict: "id", ignoreDuplicates: true });
+
+  if (insertError) {
+    teamMessage(`No se pudieron registrar los juegos: ${insertError.message}`, "error");
+  }
+
+  return !insertError;
+}
+
+async function renderTeamProjects(content) {
+  let { data, error } = await fetchTeamProjects();
+
+  if (!error && await registerStudioProjects(data)) {
+    ({ data, error } = await fetchTeamProjects());
+    await loadProjectsFromDb();
+  }
+
+  if (currentTeamTab !== "projects") {
+    return;
+  }
 
   content.replaceChildren();
 
