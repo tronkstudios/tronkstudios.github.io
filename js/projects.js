@@ -81,7 +81,7 @@ const STUDIO_PROJECTS = {
   "the-fog": {
     section: "desarrollo",
     title: "THE FOG",
-    image: "img/juegos/the-fog.webp",
+    image: "img/juegos/the-fog.webp?v=2",
     imageAlt: "Portada de THE FOG",
     category: "Juego",
     genre: "Terror psicológico · Primera persona",
@@ -97,7 +97,7 @@ const STUDIO_PROJECTS = {
   "tronk-rumble": {
     section: "desarrollo",
     title: "Tronk Rumble",
-    image: "img/juegos/tronk-rumble.webp",
+    image: "img/juegos/tronk-rumble.webp?v=2",
     imageAlt: "Portada de Tronk Rumble",
     category: "Juego",
     genre: "Lucha · Acción en arena",
@@ -506,10 +506,12 @@ function projectMediaUrl(path) {
 }
 
 function projectFromRow(row, previous) {
+  const image = projectMediaUrl(row.image);
+
   return {
     title: row.title,
     section: row.section || "desarrollo",
-    image: projectMediaUrl(row.image),
+    image: previous?.image?.split("?")[0] === image ? previous.image : image,
     imageAlt: row.image_alt || row.title,
     category: row.category || "Juego",
     genre: row.genre || "",
@@ -543,7 +545,7 @@ function projectCardElement(id, project) {
   media.className = "dev-card-media";
   const image = document.createElement("img");
   // En la tarjeta va la miniatura (img/juegos/mini/); la grande, en la ficha
-  image.src = (project.image || "img/icons/icon-512.png").replace(/^img\/juegos\/([a-z0-9-]+\.webp)$/, "img/juegos/mini/$1");
+  image.src = (project.image || "img/icons/icon-512.png").replace(/^img\/juegos\/([a-z0-9-]+\.webp)(\?.*)?$/, "img/juegos/mini/$1$2");
   image.alt = project.imageAlt || project.title;
   image.loading = "lazy";
   image.decoding = "async";
