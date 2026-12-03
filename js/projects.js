@@ -105,9 +105,8 @@ const STUDIO_PROJECTS = {
     status: "development",
     release: null,
     description: [
-      "Tronk Rumble es un juego de lucha en arena con combates de hasta ocho jugadores. Elige a uno de los nueve luchadores y salta a la arena. Mientras dos rivales se pelean entre sí, puedes colarte entre ellos o esperar a que uno quede expuesto. En cuanto te acercas al borde, el siguiente golpe puede mandarte fuera.",
-      "Cada pelea cambia según cómo te muevas y a quién decidas plantarle cara. Métete en el centro para presionar a tus rivales, esquiva para salir de un cerco o espera el momento justo para desviar un golpe y devolverlo. Saber cuándo retirarte puede darte la oportunidad de volver con ventaja.",
-      "Prueba distintos modos de juego, pon a prueba tus reflejos contra la IA o reúne a tus amigos en una sala privada para echar unas partidas."
+      "Tronk Rumble es un juego de lucha en 3D con estética de dibujos animados y combates de hasta ocho jugadores. Nueve luchadores se enfrentan en escenarios que van del metal cobrizo de La Turbina a los muelles iluminados de la Dársena de Ámbar.",
+      "Encuentra a tu luchador favorito, prueba distintos modos de juego y comparte la arena con tus amigos en partidas privadas."
     ]
   }
 };
