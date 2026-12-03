@@ -89,9 +89,9 @@ const STUDIO_PROJECTS = {
     status: "development",
     release: null,
     description: [
-      "Valdara, montaña leonesa. Noviembre de 1987. Eres Daniel, el vigilante de una torre forestal. Una explosión sacude la mina y, esa misma noche, baja una niebla que ya no se va.",
-      "Decide a quién abres la puerta, cómo gastas la poca gasolina que queda y qué anotas en el parte cuando nadie responde por radio. Baja al pueblo en la vieja furgoneta o vigila el monte desde la cabaña. El paisaje cambia hora a hora y tus decisiones pueden pasar factura días después.",
-      "Algo está arrastrando a tus vecinos hacia la mina. Todavía te reconocen, pero una cojera o una mirada demasiado larga pueden delatarlos. Averigua qué ocurrió en la mina en 1979, qué escondía tu abuelo y quién sigue llamando dos veces a la puerta."
+      "THE FOG es un juego de terror psicológico en primera persona ambientado en Valdara, un pueblo minero de la montaña leonesa, en noviembre de 1987. Eres Daniel, el vigilante de una torre forestal en el monte. Una tarde, una explosión en la mina sacude el valle. Esa misma noche baja la niebla, y ya no se va.",
+      "Cada día tendrás que decidir a quién abres la puerta, qué haces con la poca gasolina que queda y qué escribes en el parte cuando nadie contesta por la radio. Baja al pueblo en la vieja furgoneta, habla con los vecinos que siguen allí y vigila el monte desde la cabaña. Mira por la ventana: lo que ves cambia hora a hora, y lo que aparece se queda. Ninguna partida es igual a otra, y todo lo que decides tiene un eco días después.",
+      "En Valdara algo se está llevando a la gente hacia la mina. Los infectados no son monstruos: son tus vecinos. Te hablan y se acuerdan de ti, y solo una cojera o una mirada que dura demasiado los delata. Descubre qué pasó en la mina en el 79, qué escondía tu abuelo y quién sigue llamando dos veces a la puerta. Un terror que no se basa en sustos, sino en la niebla, el silencio y lo que casi está bien."
     ]
   },
   "tronk-rumble": {
@@ -105,9 +105,9 @@ const STUDIO_PROJECTS = {
     status: "development",
     release: null,
     description: [
-      "Nueve luchadores, ocho plazas y una arena donde cada paso cuenta. Esquiva entre golpes, mide tu resistencia y guarda el ataque fuerte para cuando tu rival se acerque al borde.",
-      "En Supervivencia gana el último luchador en pie. En Refriega vuelves a la arena cada vez que caes y la victoria es para quien consiga cinco eliminaciones o lidere cuando se agote el tiempo.",
-      "Practica contra la IA en La Turbina o la Dársena de Ámbar, o comparte el código de una sala privada para reunir a tus amigos."
+      "Tronk Rumble es un juego de lucha en arena en el que hasta ocho combatientes se enfrentan en una misma partida. Elige a uno de los nueve luchadores y entra en La Turbina o la Dársena de Ámbar. Con tantos rivales peleando a la vez, un golpe a tus espaldas o un paso en falso cerca del borde pueden cambiar el combate.",
+      "Combina ataques rápidos con golpes fuertes, esquiva cuando te acorralen y mide cuánta resistencia te queda antes de levantar la guardia. Si anticipas el golpe de un rival, puedes desviarlo justo a tiempo y tomar la iniciativa. Cuando consigas llevarlo hasta el borde, aprovecha la ocasión para sacarlo de la arena.",
+      "En Supervivencia, la victoria es para el último luchador que siga en pie. En Refriega vuelves al combate tras cada caída y la partida se decide al llegar a cinco eliminaciones o al agotarse el tiempo. Enfréntate a siete rivales controlados por la IA o reúne a tus amigos en una sala privada para decidir quién domina la arena."
     ]
   }
 };
