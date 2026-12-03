@@ -105,8 +105,9 @@ const STUDIO_PROJECTS = {
     status: "development",
     release: null,
     description: [
-      "Tronk Rumble es un juego de lucha en 3D con estética de dibujos animados y combates de hasta ocho jugadores. Nueve luchadores se enfrentan en escenarios que van del metal cobrizo de La Turbina a los muelles iluminados de la Dársena de Ámbar.",
-      "Encuentra a tu luchador favorito, prueba distintos modos de juego y comparte la arena con tus amigos en partidas privadas."
+      "Tronk Rumble es un juego de lucha en 3D de TronkStudios, con estética de dibujos animados y combates en los que hasta ocho luchadores comparten la misma arena. Su reparto reúne a nueve personajes con siluetas y movimientos propios. Bronko descarga el brazo como un martillo, Pico se distingue por sus patadas rápidas y Burgor se lanza al choque golpeando con los dos brazos.",
+      "Las arenas tienen ambientes muy distintos. La Turbina es una plataforma circular de metal y cobre, rodeada de torres industriales. La Dársena de Ámbar es un puerto de noche, con grúas sobre los muelles de madera, barcazas en el agua y un puente estrecho iluminado por faroles. El aspecto caricaturesco de los luchadores contrasta con esos escenarios industriales.",
+      "Puedes jugar por tu cuenta contra rivales controlados por el juego o invitar a tus amigos a una sala privada. Prueba distintos modos de juego y descubre con qué luchador te apetece volver a la arena."
     ]
   }
 };
