@@ -207,6 +207,8 @@ function openProjectModal(id) {
   renderProjectStores(modal, project);
 
   modal.dataset.project = id;
+  modal.querySelector("#project-copy-status").textContent = "";
+  modal.querySelector("#project-copy-url").hidden = true;
 
   if (typeof renderWishlistButtons === "function") {
     renderWishlistButtons(id);
@@ -475,13 +477,50 @@ function bindProjectCard(card) {
   });
 }
 
-function initializeProjects() {
+async function copyProjectLink() {
+  const modal = document.getElementById("project-modal");
+  const projectId = modal.dataset.project;
+  const project = PROJECTS[projectId];
+  const status = modal.querySelector("#project-copy-status");
+  const field = modal.querySelector("#project-copy-url");
+  const url = new URL(location.pathname, location.origin);
+  url.searchParams.set("proyecto", projectId);
+  url.hash = project.section === "juegos" ? "juegos" : "desarrollo";
+
+  try {
+    await navigator.clipboard.writeText(url.href);
+  } catch {
+    if (modal.dataset.project !== projectId || modal.classList.contains("hidden")) {
+      return;
+    }
+    status.textContent = t("Selecciona y copia este enlace.");
+    field.value = url.href;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    return;
+  }
+
+  if (modal.dataset.project === projectId && !modal.classList.contains("hidden")) {
+    field.hidden = true;
+    status.textContent = t("Enlace copiado.");
+  }
+}
+
+async function initializeProjects() {
   stopTrailerWhenModalCloses();
+  document.getElementById("project-copy-link").addEventListener("click", copyProjectLink);
 
   document.querySelectorAll(".dev-card[data-project]").forEach(bindProjectCard);
 
-  // Los juegos editados por el equipo (docs/supabase/proyectos.sql)
-  loadProjectsFromDb();
+  // Espera al catálogo para abrir también las fichas creadas por el equipo.
+  await loadProjectsFromDb();
+
+  const projectId = new URLSearchParams(location.search).get("proyecto");
+  if (projectId && Object.hasOwn(PROJECTS, projectId) && !document.querySelector(".modal:not(.hidden)")) {
+    openProjectModal(projectId);
+    document.querySelector("#project-modal .modal-close")?.focus({ preventScroll: true });
+  }
 }
 
 /* =========================================================
