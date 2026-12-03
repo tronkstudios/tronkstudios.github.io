@@ -75,6 +75,45 @@ const PROJECTS = {
   }
 };
 
+
+/* Nuevos juegos de la web hasta que el equipo los registre en el panel. */
+const STUDIO_PROJECTS = {
+  "the-fog": {
+    section: "desarrollo",
+    title: "THE FOG",
+    image: "img/juegos/the-fog.webp",
+    imageAlt: "Portada de THE FOG",
+    category: "Juego",
+    genre: "Terror psicológico · Primera persona",
+    platforms: [],
+    status: "development",
+    release: null,
+    description: [
+      "Valdara, montaña leonesa. Noviembre de 1987. Eres Daniel, el vigilante de una torre forestal. Una explosión sacude la mina y, esa misma noche, baja una niebla que ya no se va.",
+      "Decide a quién abres la puerta, cómo gastas la poca gasolina que queda y qué anotas en el parte cuando nadie responde por radio. Baja al pueblo en la vieja furgoneta o vigila el monte desde la cabaña. El paisaje cambia hora a hora y tus decisiones pueden pasar factura días después.",
+      "Algo está arrastrando a tus vecinos hacia la mina. Todavía te reconocen, pero una cojera o una mirada demasiado larga pueden delatarlos. Averigua qué ocurrió en la mina en 1979, qué escondía tu abuelo y quién sigue llamando dos veces a la puerta."
+    ]
+  },
+  "tronk-rumble": {
+    section: "desarrollo",
+    title: "Tronk Rumble",
+    image: "img/juegos/tronk-rumble.webp",
+    imageAlt: "Portada de Tronk Rumble",
+    category: "Juego",
+    genre: "Lucha · Acción en arena",
+    platforms: ["Navegador"],
+    status: "development",
+    release: null,
+    description: [
+      "Nueve luchadores, ocho plazas y una arena donde cada paso cuenta. Esquiva entre golpes, mide tu resistencia y guarda el ataque fuerte para cuando tu rival se acerque al borde.",
+      "En Supervivencia gana el último luchador en pie. En Refriega vuelves a la arena cada vez que caes y la victoria es para quien consiga cinco eliminaciones o lidere cuando se agote el tiempo.",
+      "Practica contra la IA en La Turbina o la Dársena de Ámbar, o comparte el código de una sala privada para reunir a tus amigos."
+    ]
+  }
+};
+
+Object.assign(PROJECTS, STUDIO_PROJECTS);
+
 /* Fases del desarrollo y su texto. */
 const PROJECT_STATUSES = {
   concept: { label: "Idea" },
@@ -144,8 +183,9 @@ function openProjectModal(id) {
   modal.querySelector("#project-modal-status").textContent = status.label;
 
   modal.querySelector("#project-modal-category").textContent = project.category;
-  modal.querySelector("#project-modal-people").textContent =
-    `${project.people} ${project.people === 1 ? "persona" : "personas"}`;
+  modal.querySelector("#project-modal-people").textContent = project.people
+    ? `${project.people} ${project.people === 1 ? "persona" : "personas"}`
+    : "Por confirmar";
   modal.querySelector("#project-modal-release").textContent = hasRelease
     ? formatReleaseDate(project.release)
     : "Sin fecha todavía";
@@ -506,6 +546,7 @@ function projectCardElement(id, project) {
   image.src = (project.image || "img/icons/icon-512.png").replace(/^img\/juegos\/([a-z0-9-]+\.webp)$/, "img/juegos/mini/$1");
   image.alt = project.imageAlt || project.title;
   image.loading = "lazy";
+  image.decoding = "async";
   image.dataset.fallbackLabel = project.title;
   media.appendChild(image);
 
@@ -584,6 +625,14 @@ async function loadProjectsFromDb() {
   data.forEach((row) => {
     if (row.visible) {
       PROJECTS[row.id] = projectFromRow(row, previous[row.id]);
+    }
+  });
+
+  // Una fila oculta también prevalece sobre la ficha del catálogo.
+  const storedIds = new Set(data.map((row) => row.id));
+  Object.entries(STUDIO_PROJECTS).forEach(([id, project]) => {
+    if (!storedIds.has(id)) {
+      PROJECTS[id] = project;
     }
   });
 
