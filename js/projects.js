@@ -105,9 +105,9 @@ const STUDIO_PROJECTS = {
     status: "development",
     release: null,
     description: [
-      "Tronk Rumble es un juego de lucha en arena en el que hasta ocho combatientes se enfrentan en una misma partida. Elige a uno de los nueve luchadores y entra en La Turbina o la Dársena de Ámbar. Con tantos rivales peleando a la vez, un golpe a tus espaldas o un paso en falso cerca del borde pueden cambiar el combate.",
-      "Combina ataques rápidos con golpes fuertes, esquiva cuando te acorralen y mide cuánta resistencia te queda antes de levantar la guardia. Si anticipas el golpe de un rival, puedes desviarlo justo a tiempo y tomar la iniciativa. Cuando consigas llevarlo hasta el borde, aprovecha la ocasión para sacarlo de la arena.",
-      "En Supervivencia, la victoria es para el último luchador que siga en pie. En Refriega vuelves al combate tras cada caída y la partida se decide al llegar a cinco eliminaciones o al agotarse el tiempo. Enfréntate a siete rivales controlados por la IA o reúne a tus amigos en una sala privada para decidir quién domina la arena."
+      "Tronk Rumble es un juego de lucha en arena con combates de hasta ocho jugadores. Elige a uno de los nueve luchadores y salta a la arena. Mientras dos rivales se pelean entre sí, puedes colarte entre ellos o esperar a que uno quede expuesto. En cuanto te acercas al borde, el siguiente golpe puede mandarte fuera.",
+      "Cada pelea cambia según cómo te muevas y a quién decidas plantarle cara. Métete en el centro para presionar a tus rivales, esquiva para salir de un cerco o espera el momento justo para desviar un golpe y devolverlo. Saber cuándo retirarte puede darte la oportunidad de volver con ventaja.",
+      "Prueba distintos modos de juego, pon a prueba tus reflejos contra la IA o reúne a tus amigos en una sala privada para echar unas partidas."
     ]
   }
 };
