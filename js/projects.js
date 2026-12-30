@@ -51,33 +51,41 @@ const PROJECTS = {
       "Cada jugador podrá elegir entre distintas clases, como Gunner, Warrior, Rogue y Medic, cada una con sus propias armas, habilidades y estilos de combate. A medida que avances, podrás desbloquear nuevas habilidades, conseguir mejor equipamiento y enfrentarte a enemigos cada vez más peligrosos.",
       "Forma un equipo con tus amigos, sobrevive al apocalipsis y conviértete en uno de los supervivientes más poderosos de Z Tronks."
     ]
-  },
+  }
+};
 
+
+/*
+ * Juegos que han cambiado de nombre. Conservan su identificador para no perder
+ * las listas de deseados, los avisos ni los enlaces ya compartidos.
+ * - oldTitle: mientras la base de datos siga con ese nombre, la web enseña la
+ *   ficha de este archivo. Al abrir «Juegos» en el panel, la fila se actualiza.
+ * - slug: lo que sale en la dirección de la ficha (?proyecto=ferundra).
+ */
+const RENAMED_PROJECTS = {
+  "the-sundered-sky": { oldTitle: "The Sundered Sky", slug: "ferundra" }
+};
+
+/* Nuevos juegos de la web hasta que el equipo los registre en el panel. */
+const STUDIO_PROJECTS = {
   "the-sundered-sky": {
     section: "desarrollo",
-    title: "The Sundered Sky",
-    image: "img/juegos/the-sundered-sky.webp",
+    title: "Ferundra",
+    image: "img/juegos/ferundra.webp",
+    imageAlt: "Ferundra - RPG de aventuras en un mundo de cubos que nunca se acaba",
     category: "Juego",
     genre: "RPG · Aventura · Fantasía",
     platforms: ["PC"],
     status: "development",
     people: 1,
-    trailer: "LMzv7BHrr_s",
     // null = todavía no tiene fecha de lanzamiento
     release: null,
-    stores: [],
-    gallery: [],
     description: [
-      "The Sundered Sky es un RPG de fantasía y aventuras en un mundo hecho de cubos. Hace siglos, un gran cataclismo conocido como la Ruptura partió el antiguo continente en pedazos, y hoy sus restos flotan como islas sobre un inmenso mar de nubes.",
-      "Junto a tus amigos viajarás en un barco volador por un archipiélago que se genera al azar en cada partida. Explora biomas muy distintos, descubre criaturas nunca vistas, visita ciudades de razas y facciones con sus propias ideas, y adéntrate en mazmorras llenas de tesoros. Elige tu clase, consigue armas y armaduras, fabrica equipo, doma mascotas y mejora tu barco para llegar cada vez más lejos.",
-      "Cada pueblo habla su propia lengua. Aprende sus palabras poco a poco para leer libros antiguos, desvelar los secretos de la Ruptura y enfrentarte a jefes legendarios. Un mundo de aventuras para todas las edades, pensado para disfrutarlo en compañía."
+      "Ferundra es un RPG de fantasía y aventuras en un mundo hecho de cubos que late de verdad. Bajo la tierra hay un corazón, y cada latido es un día: sale el sol, crecen los bosques y despiertan las criaturas. Hasta que Orbael se lo arrancó y se lo metió en el pecho. Ahora solo amanece para quien le obedece.",
+      "Tu aldea se negó, y a la mañana siguiente no salió el sol. Recorre, solo o con tus amigos, un mundo continuo y casi infinito que es distinto en cada partida. Piérdete en selvas de árboles gigantes, cruza tierras que no se parecen a nada que conozcas, busca refugio en pueblos y ciudades y baja a mazmorras que guardan algo más que monstruos. Consigue armas y armaduras, fabrica tu equipo, doma criaturas y aprende a pelear, porque aquí gana quien mejor lucha.",
+      "Siete colosos guardan las siete venas del corazón. Libéralas en el orden que quieras, devuelve el día a cada región y prepárate para plantarte ante Orbael. Dice que sin él no amanecerá. Demuéstrale que se equivoca."
     ]
-  }
-};
-
-
-/* Nuevos juegos de la web hasta que el equipo los registre en el panel. */
-const STUDIO_PROJECTS = {
+  },
   "the-fog": {
     section: "desarrollo",
     title: "THE FOG",
@@ -122,6 +130,11 @@ const PROJECT_STATUSES = {
   beta: { label: "Beta" },
   released: { label: "Disponible" }
 };
+
+function hasOldTitle(id, title) {
+  const renamed = RENAMED_PROJECTS[id];
+  return Boolean(renamed) && title.trim().toLowerCase() === renamed.oldTitle.toLowerCase();
+}
 
 function projectStatus(project) {
   return PROJECT_STATUSES[project.status] || PROJECT_STATUSES.development;
@@ -484,7 +497,7 @@ async function copyProjectLink() {
   const status = modal.querySelector("#project-copy-status");
   const field = modal.querySelector("#project-copy-url");
   const url = new URL(location.pathname, location.origin);
-  url.searchParams.set("proyecto", projectId);
+  url.searchParams.set("proyecto", RENAMED_PROJECTS[projectId]?.slug || projectId);
   url.hash = project.section === "juegos" ? "juegos" : "desarrollo";
 
   try {
@@ -516,7 +529,8 @@ async function initializeProjects() {
   // Espera al catálogo para abrir también las fichas creadas por el equipo.
   await loadProjectsFromDb();
 
-  const projectId = new URLSearchParams(location.search).get("proyecto");
+  const name = new URLSearchParams(location.search).get("proyecto");
+  const projectId = Object.keys(RENAMED_PROJECTS).find((id) => RENAMED_PROJECTS[id].slug === name) || name;
   if (projectId && Object.hasOwn(PROJECTS, projectId) && !document.querySelector(".modal:not(.hidden)")) {
     openProjectModal(projectId);
     document.querySelector("#project-modal .modal-close")?.focus({ preventScroll: true });
@@ -649,10 +663,12 @@ function renderProjectSections() {
 async function registeredStudioProjectIds() {
   const { data, error } = await supabaseClient
     .from("game_releases")
-    .select("project_id")
+    .select("project_id, title")
     .in("project_id", Object.keys(STUDIO_PROJECTS));
 
-  return { ids: new Set((data || []).map((row) => row.project_id)), error };
+  // Con el nombre anterior todavía no está registrado
+  const rows = (data || []).filter((row) => !hasOldTitle(row.project_id, row.title));
+  return { ids: new Set(rows.map((row) => row.project_id)), error };
 }
 
 async function loadProjectsFromDb() {
@@ -683,7 +699,9 @@ async function loadProjectsFromDb() {
   Object.keys(PROJECTS).forEach((id) => delete PROJECTS[id]);
 
   data.forEach((row) => {
-    if (row.visible) {
+    if (hasOldTitle(row.id, row.title)) {
+      PROJECTS[row.id] = STUDIO_PROJECTS[row.id];
+    } else if (row.visible) {
       PROJECTS[row.id] = projectFromRow(row, previous[row.id]);
     }
   });

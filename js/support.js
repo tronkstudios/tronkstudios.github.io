@@ -728,7 +728,7 @@ const SUPPORT_CONFIG = {
       msg: "Ahora mismo tenemos dos juegos en desarrollo. ¿Cuál te interesa?",
       options: [
         ["Z Tronks", "info_ztronks"],
-        ["The Sundered Sky", "info_sundered"],
+        ["Ferundra", "info_ferundra"],
         ["Otra duda", "inicio"]
       ]
     },
@@ -752,9 +752,9 @@ const SUPPORT_CONFIG = {
         ["Otra duda", "inicio"]
       ]
     },
-    info_sundered: {
+    info_ferundra: {
       msg: [
-        "The Sundered Sky es un RPG de fantasía y aventuras para PC en un mundo de islas flotantes hechas de cubos, que se recorre en barco volador con amigos.",
+        "Ferundra es un RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito, para explorar solo o con amigos. Al principio se llamaba The Sundered Sky.",
         "Todavía no tiene fecha de lanzamiento. Puedes añadirlo a tu lista de deseados para que te avisemos."
       ],
       options: [

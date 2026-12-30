@@ -45,7 +45,7 @@ const TronkerPhrases = (() => {
 
     { step: "info_juegos", phrases: ["que juegos teneis", "que juegos estais creando", "juegos en desarrollo", "proximos juegos"] },
     { step: "info_ztronks", phrases: ["que es z tronks", "cuando sale z tronks", "fecha de z tronks", "z tronks", "juego de zombis", "clases de z tronks", "cuando sale el juego de roblox", "when is z tronks out"] },
-    { step: "info_sundered", phrases: ["que es the sundered sky", "sundered sky", "cuando sale the sundered sky", "juego de islas flotantes", "rpg de pc"] },
+    { step: "info_ferundra", phrases: ["que es ferundra", "ferundra", "cuando sale ferundra", "fecha de ferundra", "que es the sundered sky", "sundered sky", "cuando sale the sundered sky", "rpg de pc"] },
     { step: "info_minijuegos", phrases: ["que minijuegos hay", "como se juega", "controles de los minijuegos", "a que puedo jugar"] },
     { step: "info_antitronks", phrases: ["como se juega a antitronks", "controles de antitronks", "antitronks", "como disparo"] },
     { step: "info_mogos", phrases: ["como se juega a protect mogos", "protect mogos", "ninjas del castillo"] },
