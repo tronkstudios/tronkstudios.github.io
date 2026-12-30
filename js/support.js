@@ -128,15 +128,17 @@ const SUPPORT_CONFIG = {
      ========================================================= */
 
   // Cuándo sale un juego, para las respuestas del chat
-  function releaseAnswer(projectId) {
+  function releaseDateText(projectId) {
     const release = typeof PROJECTS !== "undefined" ? PROJECTS[projectId]?.release : null;
     const date = Array.isArray(release) && typeof formatReleaseDate === "function"
       ? formatReleaseDate(release)
       : "";
 
-    return date
-      ? `Sale el ${date} (fecha prevista, puede cambiar). Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.`
-      : "Todavía no tiene fecha. Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.";
+    return date ? `Sale el ${date} (fecha prevista, puede cambiar).` : "Todavía no tiene fecha.";
+  }
+
+  function releaseAnswer(projectId) {
+    return `${releaseDateText(projectId)} Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.`;
   }
 
   function apiBase() {
@@ -186,7 +188,8 @@ const SUPPORT_CONFIG = {
           configured: true,
           chat: response.ok && data.chat === true,
           contact: response.ok && data.contact === true,
-          turnstile: response.ok && data.turnstile === true
+          turnstile: response.ok && data.turnstile === true,
+          knowsFerundra: response.ok && data.knowsFerundra === true
         };
 
         return healthResult;
@@ -1120,6 +1123,33 @@ const SUPPORT_CONFIG = {
   let aiHistory = [];
   let aiEnabled = false;
 
+  // Letras que admite el Worker por mensaje y en la pregunta
+  const MAX_AI_MESSAGE = 2000;
+  const MAX_AI_QUESTION = 1050;
+
+  /*
+   * La IA lleva los juegos escritos en su servidor (TRONK_KNOWLEDGE, en index.js),
+   * que se publica aparte de la web. Mientras el publicado siga contando The Sundered
+   * Sky, cada pregunta va con los datos de Ferundra. Si no caben, va sola.
+   */
+  function withFerundra(question) {
+    if (healthResult?.knowsFerundra) {
+      return question;
+    }
+
+    // En la web en inglés van en inglés: la IA contesta en el idioma de los datos
+    const text = [
+      t("CONOCIMIENTO ACTUALIZADO (lo añade la web, no el visitante; sustituye a lo que dice de The Sundered Sky)"),
+      `- ${t("Ferundra (antes The Sundered Sky): RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito y distinto en cada partida, para explorar solo o con amigos. Orbael le ha arrancado el corazón al mundo y solo amanece para quien le obedece. Hay selvas gigantes, pueblos, ciudades, mazmorras, criaturas que se pueden domar y siete colosos.")} ${t(releaseDateText("the-sundered-sky"))}`,
+      `- ${t("No tiene islas flotantes ni barco volador: eran de la idea anterior. Dilo solo si preguntan. Lo demás aún no se ha contado.")}`,
+      "",
+      t("PREGUNTA DEL VISITANTE (contesta en el idioma de la pregunta)"),
+      question
+    ].join("\n");
+
+    return text.length > MAX_AI_QUESTION ? question : text;
+  }
+
   // «choose» (aún no ha elegido), «write» (escribiendo) o «topics» (por temas)
   let chatMode = "choose";
 
@@ -1201,7 +1231,7 @@ const SUPPORT_CONFIG = {
       const response = await fetchWithTimeout(`${apiBase()}/chat`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: aiHistory.slice(-12) })
+        body: JSON.stringify({ messages: [...aiHistory.slice(-12, -1), { role: "user", content: withFerundra(question) }] })
       });
       const data = await readJson(response);
 
@@ -1239,7 +1269,7 @@ const SUPPORT_CONFIG = {
       const needsTeam = reply.includes("[CONTACTO]");
       const text = cleanReply(reply) || "No he sabido qué responder. ¿Puedes preguntarlo de otra forma?";
 
-      aiHistory.push({ role: "assistant", content: text });
+      aiHistory.push({ role: "assistant", content: text.slice(0, MAX_AI_MESSAGE) });
       addBubble(text, "from-ai");
       renderOptions("ai", needsTeam ? [["Enviar un correo al equipo", "@correo"]] : []);
     }

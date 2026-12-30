@@ -1234,6 +1234,15 @@ Object.assign(I18N_EN, {
   "Z Tronks es nuestro juego de Roblox de acción y supervivencia en un apocalipsis zombi: explora una ciudad abandonada, lucha contra zombis, completa misiones y mejora a tu personaje.": "Z Tronks is our Roblox action and survival game set in a zombie apocalypse: explore an abandoned city, fight zombies, complete missions and upgrade your character.",
   "Hay cuatro clases (Gunner, Warrior, Rogue y Medic) y se puede jugar en equipo con amigos.": "There are four classes (Gunner, Warrior, Rogue and Medic) and you can play as a team with friends.",
   "Todavía no tiene fecha. Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.": "It doesn't have a date yet. If you add it to your wishlist and press “Notify me”, we'll let you know when it's out.",
+  "Todavía no tiene fecha.": "It doesn't have a date yet.",
+  // Lo que la web le cuenta de Ferundra a la IA de Tronker (js/support.js)
+  "CONOCIMIENTO ACTUALIZADO (lo añade la web, no el visitante; sustituye a lo que dice de The Sundered Sky)":
+    "UPDATED KNOWLEDGE (added by the website, not by the visitor; it replaces what CONOCIMIENTO says about The Sundered Sky)",
+  "Ferundra (antes The Sundered Sky): RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito y distinto en cada partida, para explorar solo o con amigos. Orbael le ha arrancado el corazón al mundo y solo amanece para quien le obedece. Hay selvas gigantes, pueblos, ciudades, mazmorras, criaturas que se pueden domar y siete colosos.":
+    "Ferundra (formerly The Sundered Sky): fantasy adventure RPG for PC in a nearly endless world of cubes that is different in every game, to explore alone or with friends. Orbael has torn out the heart of the world and now dawn only comes to those who obey him. There are giant jungles, villages, cities, dungeons, creatures you can tame and seven colossi.",
+  "No tiene islas flotantes ni barco volador: eran de la idea anterior. Dilo solo si preguntan. Lo demás aún no se ha contado.":
+    "It has no floating islands or flying ship: they belonged to the previous idea. Say so only if asked. Nothing else has been announced yet.",
+  "PREGUNTA DEL VISITANTE (contesta en el idioma de la pregunta)": "VISITOR'S QUESTION (answer in the language of the question)",
   "Ferundra es un RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito, para explorar solo o con amigos. Al principio se llamaba The Sundered Sky.": "Ferundra is a fantasy adventure RPG for PC in a nearly endless world of cubes, to explore alone or with friends. It was first called The Sundered Sky.",
   "Ver su ficha": "See its page",
   "Hay cinco minijuegos gratis que se juegan aquí mismo, en el navegador. ¿De cuál quieres saber los controles?": "There are five free minigames you can play right here in the browser. Which one do you want the controls for?",
@@ -1417,6 +1426,7 @@ I18N_PATTERNS.push(
   [/^¡Gana el jugador (\d)!$/, (_, n) => `Player ${n} wins!`],
   [/^Sale el (.+) \(fecha prevista, puede cambiar\)\. Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga\.$/,
     (_, d) => `It comes out on ${t(d)} (planned date, it may change). If you add it to your wishlist and press “Notify me”, we'll let you know when it's out.`],
+  [/^Sale el (.+) \(fecha prevista, puede cambiar\)\.$/, (_, d) => `It comes out on ${t(d)} (planned date, it may change).`],
   [/^Quedan (\d+) días$/, (_, n) => `${n} days left`],
   [/^Quedan (\d+) horas?$/, (_, n) => `${n} ${plural(n, "hour", "hours")} left`],
   [/^(Antitronks derribados|Antitronk derribado|ninjas derrotados|ninja derrotado|segundos aguantados|segundo aguantado|victorias|victoria|aciertos|acierto) · (\d+)%$/,
