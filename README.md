@@ -177,8 +177,11 @@ El Worker (`index.js`) tiene dos rutas públicas, sin claves:
 La web (`js/apis.js`) enseña los 3 últimos vídeos en Novedades y, para cada
 juego con `roblox.placeId` en `js/projects.js`, sus cifras en la sección Roblox
 y en su ficha (se actualizan cada minuto). El placeId es el número de la
-dirección del juego: `roblox.com/games/NÚMERO/nombre`. Tras cambiar `index.js`
-hay que volver a desplegar el Worker (`npx.cmd wrangler deploy`).
+dirección del juego: `roblox.com/games/NÚMERO/nombre`.
+
+El Worker está conectado a este repositorio (en Cloudflare, **Settings → Builds** de
+`tronkstudios-support`) y se publica solo al unir en `master`. Las claves se guardan
+en Cloudflare y no cambian al publicar.
 
 ## Jugar online en redes difíciles
 
@@ -213,7 +216,7 @@ El chat de Tronker responde con **Groq** (`AI_PROVIDER = "groq"`, modelo en
   Cloudflare** (bloque `[ai]` de `wrangler.toml` y `AI_MODEL`), sin clave.
 - `/health` dice si la búsqueda está activa (`webSearch`).
 - Lo que sabe Tronker está en `TRONK_KNOWLEDGE` (`index.js`). Cuando cambie la
-  web, actualízalo y vuelve a desplegar el Worker.
+  web, actualízalo.
 - Mientras el Worker publicado siga contando The Sundered Sky, la web manda los
   datos de Ferundra con cada pregunta (`withFerundra`, en `js/support.js`). Deja de
   hacerlo sola cuando `/health` responde `knowsFerundra`.
