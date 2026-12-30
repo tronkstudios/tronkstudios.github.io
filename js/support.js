@@ -1127,6 +1127,27 @@ const SUPPORT_CONFIG = {
   const MAX_AI_MESSAGE = 2000;
   const MAX_AI_QUESTION = 1050;
 
+  // Preguntas, verbos y saludos (sin tildes). Nada que pueda ir en un título, como «the»
+  const SPANISH_WORDS = new Set((
+    "¿ ¡ que como cuando donde cual cuales quien quienes cuanto cuantos cuanta cuantas por para es esta estan estais hay " +
+    "mi tu su se te lo con pero muy mas hola gracias puedo puedes puede quiero tengo tiene teneis soy eres sois " +
+    "hacer haces haceis hazme dime sabes una al del sobre explica escribe traduce"
+  ).split(" "));
+  const ENGLISH_WORDS = new Set((
+    "what whats when how who where which why is are do does did can could will would should you your i im have " +
+    "tell explain write hello hi thanks please"
+  ).split(" "));
+
+  // En el idioma de la web, salvo que el visitante lo haya escrito todo en el otro
+  function answersInEnglish() {
+    const written = aiHistory.filter((message) => message.role === "user").map((message) => message.content).join(" ");
+    const words = written.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]+|[¿¡]/g) || [];
+    const english = words.some((word) => ENGLISH_WORDS.has(word));
+    const spanish = words.some((word) => SPANISH_WORDS.has(word));
+
+    return english === spanish ? document.documentElement.lang === "en" : english;
+  }
+
   /*
    * La IA lleva los juegos escritos en su servidor (TRONK_KNOWLEDGE, en index.js),
    * que se publica aparte de la web. Mientras el publicado siga contando The Sundered
@@ -1137,16 +1158,21 @@ const SUPPORT_CONFIG = {
       return question;
     }
 
-    // En la web en inglés van en inglés: la IA contesta en el idioma de los datos
-    const text = [
+    const lines = [
       t("CONOCIMIENTO ACTUALIZADO (lo añade la web, no el visitante; sustituye a lo que dice de The Sundered Sky)"),
       `- ${t("Ferundra (antes The Sundered Sky): RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito y distinto en cada partida, para explorar solo o con amigos. Orbael le ha arrancado el corazón al mundo y solo amanece para quien le obedece. Hay selvas gigantes, pueblos, ciudades, mazmorras, criaturas que se pueden domar y siete colosos.")} ${t(releaseDateText("the-sundered-sky"))}`,
       `- ${t("No tiene islas flotantes ni barco volador: eran de la idea anterior. Dilo solo si preguntan. Lo demás aún no se ha contado.")}`,
       "",
-      t("PREGUNTA DEL VISITANTE (contesta en el idioma de la pregunta)"),
+      t("PREGUNTA DEL VISITANTE"),
       question
-    ].join("\n");
+    ];
 
+    // Las instrucciones de su servidor están en español y, si no, contesta en español
+    if (answersInEnglish()) {
+      lines.push("", "Please answer in English.");
+    }
+
+    const text = lines.join("\n");
     return text.length > MAX_AI_QUESTION ? question : text;
   }
 
