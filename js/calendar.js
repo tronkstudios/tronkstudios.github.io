@@ -68,7 +68,7 @@ async function loadCalendar() {
     .filter((row) => row.release_date && new Date(`${row.release_date}T00:00:00`) >= today)
     .map((row) => ({
       id: `release-${row.project_id}`,
-      title: `Lanzamiento de ${row.title}`,
+      title: `Lanzamiento de ${currentTitle(row.project_id, row.title)}`,
       kind: "lanzamiento",
       starts_at: `${row.release_date}T00:00:00`,
       ends_at: null,

@@ -127,6 +127,18 @@ const SUPPORT_CONFIG = {
      UTILIDADES
      ========================================================= */
 
+  // Cuándo sale un juego, para las respuestas del chat
+  function releaseAnswer(projectId) {
+    const release = typeof PROJECTS !== "undefined" ? PROJECTS[projectId]?.release : null;
+    const date = Array.isArray(release) && typeof formatReleaseDate === "function"
+      ? formatReleaseDate(release)
+      : "";
+
+    return date
+      ? `Sale el ${date} (fecha prevista, puede cambiar). Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.`
+      : "Todavía no tiene fecha. Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.";
+  }
+
   function apiBase() {
     return String(SUPPORT_CONFIG.apiBaseUrl || "").trim().replace(/\/+$/, "");
   }
@@ -734,17 +746,10 @@ const SUPPORT_CONFIG = {
     },
     info_ztronks: {
       get msg() {
-        const release = typeof PROJECTS !== "undefined" ? PROJECTS["z-tronks"]?.release : null;
-        const date = Array.isArray(release) && typeof formatReleaseDate === "function"
-          ? formatReleaseDate(release)
-          : "";
-
         return [
           "Z Tronks es nuestro juego de Roblox de acción y supervivencia en un apocalipsis zombi: explora una ciudad abandonada, lucha contra zombis, completa misiones y mejora a tu personaje.",
           "Hay cuatro clases (Gunner, Warrior, Rogue y Medic) y se puede jugar en equipo con amigos.",
-          date
-            ? `Sale el ${date} (fecha prevista, puede cambiar). Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.`
-            : "Todavía no tiene fecha. Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga."
+          releaseAnswer("z-tronks")
         ];
       },
       options: [
@@ -753,10 +758,12 @@ const SUPPORT_CONFIG = {
       ]
     },
     info_ferundra: {
-      msg: [
-        "Ferundra es un RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito, para explorar solo o con amigos. Al principio se llamaba The Sundered Sky.",
-        "Todavía no tiene fecha de lanzamiento. Puedes añadirlo a tu lista de deseados para que te avisemos."
-      ],
+      get msg() {
+        return [
+          "Ferundra es un RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito, para explorar solo o con amigos. Al principio se llamaba The Sundered Sky.",
+          releaseAnswer("the-sundered-sky")
+        ];
+      },
       options: [
         ["Ver su ficha", "@ficha:the-sundered-sky"],
         ["Otra duda", "inicio"]
