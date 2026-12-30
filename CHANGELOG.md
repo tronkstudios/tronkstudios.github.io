@@ -14,6 +14,8 @@ resume los commits de esa etapa, que se pueden ver en el historial de GitHub.
 - El chat con IA de Tronker recibe los datos de Ferundra con cada pregunta y ya no describe
   el juego anterior. Contesta en el idioma en que se le escribe y, después de una respuesta
   muy larga, sigue contestando con IA.
+- En el online de Tronk Survivors, si no se puede conectar con la sala, el juego lo dice.
+  Antes se quedaba en «Conectando…».
 
 - Tronk Fight acepta órdenes desde el aviso «¡Lucha!» y registra pulsaciones breves
   entre fotogramas. Los controles se pueden consultar desde la pausa.

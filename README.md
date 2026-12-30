@@ -180,6 +180,17 @@ y en su ficha (se actualizan cada minuto). El placeId es el número de la
 dirección del juego: `roblox.com/games/NÚMERO/nombre`. Tras cambiar `index.js`
 hay que volver a desplegar el Worker (`npx.cmd wrangler deploy`).
 
+## Jugar online en redes difíciles
+
+En Tronk Survivors los jugadores se conectan directamente entre ellos
+(`survivors/js/net.js`). Algunas redes no lo permiten (datos móviles, institutos,
+empresas...) y entonces la partida pasa por el **servicio TURN de Cloudflare**, gratis
+hasta 1.000 GB al mes. Solo lo usa quien lo necesita.
+- La clave se crea en Cloudflare, en **Realtime → TURN Server**. Se guarda en el Worker
+  con dos secretos: `TURN_KEY_ID` (el identificador) y `TURN_KEY_API_TOKEN` (el secreto,
+  que solo se enseña al crearla).
+- `/health` dice si está activo (`turn`). Sin claves, el juego solo intenta la conexión directa.
+
 ## Mascota 3D
 
 `js/mascot.js` dibuja a Tronker en 3D con Three.js (`js/vendor/three.module.min.js`,

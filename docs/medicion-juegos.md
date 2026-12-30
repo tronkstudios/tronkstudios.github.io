@@ -2,7 +2,7 @@
 
 Los participantes activan la medición por separado en los ajustes de cada juego. El navegador conserva el día UTC de alta y el de la última visita enviada. Desactivar la opción borra esos dos valores. El Worker recibe el juego, un evento y el día de alta. La dirección IP sirve para limitar peticiones. El conjunto de Analytics Engine guarda únicamente el juego, el evento y el día de alta.
 
-La recepción en producción requiere desplegar la configuración del Worker con el binding GAME_EVENTS. Publicar solo GitHub Pages actualiza el juego. Las partidas funcionan sin conexión al servicio.
+La recepción en producción está apagada. Para encenderla, activa Analytics Engine en la cuenta de Cloudflare, quita las almohadillas del binding GAME_EVENTS en `wrangler.toml` y publica el Worker. Publicar solo GitHub Pages actualiza el juego. Las partidas funcionan sin conexión al servicio.
 
 ## Consultar la primera semana
 

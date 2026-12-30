@@ -443,7 +443,7 @@ function isContactConfigured(env) {
 /* =========================================================
    TURN (online de Tronk Survivors)
    Cloudflare Realtime TURN: con TURN_KEY_ID y TURN_KEY_API_TOKEN
-   se piden credenciales que caducan a las 3 horas. Sin configurar,
+   se piden credenciales que caducan a las 12 horas. Sin configurar,
    se devuelve una lista vacía y el juego usa solo STUN.
    ========================================================= */
 
@@ -463,7 +463,7 @@ async function handleTurn(request, env, cors) {
       {
         method: "POST",
         headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ ttl: 10800 })
+        body: JSON.stringify({ ttl: 43200 })
       }
     );
     if (!response.ok) {
