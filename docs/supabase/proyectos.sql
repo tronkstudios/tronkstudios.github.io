@@ -113,13 +113,13 @@ Cada jugador podrá elegir entre distintas clases, como Gunner, Warrior, Rogue y
 
 Forma un equipo con tus amigos, sobrevive al apocalipsis y conviértete en uno de los supervivientes más poderosos de Z Tronks.',
    'img/juegos/z-tronks.webp', 'Z Tronks - juego de zombis para Roblox', '', 1),
-  ('the-sundered-sky', 'The Sundered Sky', 'desarrollo', 'Juego', 'RPG · Aventura · Fantasía', array['PC'], 'development', 1, 'LMzv7BHrr_s',
-   'The Sundered Sky es un RPG de fantasía y aventuras en un mundo hecho de cubos. Hace siglos, un gran cataclismo conocido como la Ruptura partió el antiguo continente en pedazos, y hoy sus restos flotan como islas sobre un inmenso mar de nubes.
+  ('the-sundered-sky', 'Ferundra', 'desarrollo', 'Juego', 'RPG · Aventura · Fantasía', array['PC'], 'development', 1, '',
+   'Ferundra es un RPG de fantasía y aventuras en un mundo hecho de cubos que late de verdad. Bajo la tierra hay un corazón, y cada latido es un día: sale el sol, crecen los bosques y despiertan las criaturas. Hasta que Orbael se lo arrancó y se lo metió en el pecho. Ahora solo amanece para quien le obedece.
 
-Junto a tus amigos viajarás en un barco volador por un archipiélago que se genera al azar en cada partida. Explora biomas muy distintos, descubre criaturas nunca vistas, visita ciudades de razas y facciones con sus propias ideas, y adéntrate en mazmorras llenas de tesoros. Elige tu clase, consigue armas y armaduras, fabrica equipo, doma mascotas y mejora tu barco para llegar cada vez más lejos.
+Tu aldea se negó, y a la mañana siguiente no salió el sol. Recorre, solo o con tus amigos, un mundo continuo y casi infinito que es distinto en cada partida. Piérdete en selvas de árboles gigantes, cruza tierras que no se parecen a nada que conozcas, busca refugio en pueblos y ciudades y baja a mazmorras que guardan algo más que monstruos. Consigue armas y armaduras, fabrica tu equipo, doma criaturas y aprende a pelear, porque aquí gana quien mejor lucha.
 
-Cada pueblo habla su propia lengua. Aprende sus palabras poco a poco para leer libros antiguos, desvelar los secretos de la Ruptura y enfrentarte a jefes legendarios. Un mundo de aventuras para todas las edades, pensado para disfrutarlo en compañía.',
-   'img/juegos/the-sundered-sky.webp', 'The Sundered Sky - RPG de aventuras en islas flotantes hechas de cubos', '', 2)
+Siete colosos guardan las siete venas del corazón. Libéralas en el orden que quieras, devuelve el día a cada región y prepárate para plantarte ante Orbael. Dice que sin él no amanecerá. Demuéstrale que se equivoca.',
+   'img/juegos/ferundra.webp', 'Ferundra - RPG de aventuras en un mundo de cubos que nunca se acaba', '', 2)
 on conflict (id) do nothing;
 
 /* =========================================================

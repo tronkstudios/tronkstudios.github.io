@@ -59,8 +59,8 @@ Object.assign(I18N_EN, {
   "Z Tronks - juego de zombis para Roblox": "Z Tronks - zombie game for Roblox",
   "Categoría:": "Category:",
   "Categoría": "Category",
-  "Ver detalles de The Sundered Sky": "See The Sundered Sky details",
-  "The Sundered Sky - RPG de aventuras en islas flotantes hechas de cubos": "The Sundered Sky - adventure RPG on floating islands made of cubes",
+  "Ver detalles de Ferundra": "See Ferundra details",
+  "Ferundra - RPG de aventuras en un mundo de cubos que nunca se acaba": "Ferundra - adventure RPG in a never-ending world of cubes",
   "Juego": "Game",
   "Acción · Supervivencia · Cooperativo": "Action · Survival · Co-op",
   "RPG · Aventura · Fantasía": "RPG · Adventure · Fantasy",
@@ -97,12 +97,12 @@ Object.assign(I18N_EN, {
     "Each player can choose between different classes, such as Gunner, Warrior, Rogue and Medic, each with their own weapons, abilities and fighting styles. As you progress, you'll unlock new abilities, get better gear and face ever more dangerous enemies.",
   "Forma un equipo con tus amigos, sobrevive al apocalipsis y conviértete en uno de los supervivientes más poderosos de Z Tronks.":
     "Team up with your friends, survive the apocalypse and become one of the most powerful survivors in Z Tronks.",
-  "The Sundered Sky es un RPG de fantasía y aventuras en un mundo hecho de cubos. Hace siglos, un gran cataclismo conocido como la Ruptura partió el antiguo continente en pedazos, y hoy sus restos flotan como islas sobre un inmenso mar de nubes.":
-    "The Sundered Sky is a fantasy adventure RPG in a world made of cubes. Centuries ago, a great cataclysm known as the Sundering broke the old continent into pieces, and today its remains float like islands over a vast sea of clouds.",
-  "Junto a tus amigos viajarás en un barco volador por un archipiélago que se genera al azar en cada partida. Explora biomas muy distintos, descubre criaturas nunca vistas, visita ciudades de razas y facciones con sus propias ideas, y adéntrate en mazmorras llenas de tesoros. Elige tu clase, consigue armas y armaduras, fabrica equipo, doma mascotas y mejora tu barco para llegar cada vez más lejos.":
-    "With your friends you'll sail a flying ship across an archipelago that is randomly generated every game. Explore very different biomes, discover never-before-seen creatures, visit cities of races and factions with their own ideas, and venture into dungeons full of treasure. Choose your class, find weapons and armor, craft gear, tame pets and upgrade your ship to travel ever further.",
-  "Cada pueblo habla su propia lengua. Aprende sus palabras poco a poco para leer libros antiguos, desvelar los secretos de la Ruptura y enfrentarte a jefes legendarios. Un mundo de aventuras para todas las edades, pensado para disfrutarlo en compañía.":
-    "Every people speaks its own language. Learn their words little by little to read ancient books, uncover the secrets of the Sundering and face legendary bosses. A world of adventure for all ages, made to be enjoyed together.",
+  "Ferundra es un RPG de fantasía y aventuras en un mundo hecho de cubos que late de verdad. Bajo la tierra hay un corazón, y cada latido es un día: sale el sol, crecen los bosques y despiertan las criaturas. Hasta que Orbael se lo arrancó y se lo metió en el pecho. Ahora solo amanece para quien le obedece.":
+    "Ferundra is a fantasy adventure RPG in a world of cubes with a living heartbeat. Deep underground lies a heart, and every beat is a day: the sun rises, forests grow and creatures wake. Until Orbael tore it out and put it in his own chest. Now dawn only comes to those who obey him.",
+  "Tu aldea se negó, y a la mañana siguiente no salió el sol. Recorre, solo o con tus amigos, un mundo continuo y casi infinito que es distinto en cada partida. Piérdete en selvas de árboles gigantes, cruza tierras que no se parecen a nada que conozcas, busca refugio en pueblos y ciudades y baja a mazmorras que guardan algo más que monstruos. Consigue armas y armaduras, fabrica tu equipo, doma criaturas y aprende a pelear, porque aquí gana quien mejor lucha.":
+    "Your village refused, and the next morning the sun did not rise. Alone or with friends, travel a continuous, nearly endless world that is different in every game. Lose yourself in jungles of giant trees, cross lands unlike anything you know, find shelter in villages and cities, and venture into dungeons that hold more than monsters. Find weapons and armor, craft your gear, tame creatures and learn to fight, because here skill wins the battle.",
+  "Siete colosos guardan las siete venas del corazón. Libéralas en el orden que quieras, devuelve el día a cada región y prepárate para plantarte ante Orbael. Dice que sin él no amanecerá. Demuéstrale que se equivoca.":
+    "Seven colossi guard the seven veins of the heart. Free them in any order you like, bring daylight back to each region and get ready to face Orbael. He says there will be no dawn without him. Prove him wrong.",
 
   /* ---------- Nuestros juegos / Roblox / Minijuegos ---------- */
   "Descubre los juegos creados por TronkStudios.": "Discover the games made by TronkStudios.",
@@ -454,9 +454,9 @@ Object.assign(I18N_EN, {
   "Ahora puedes quitar tu voto": "You can now remove your vote",
   "En Comunidad, si ya has votado una idea, al pulsar otra vez «Votar» se retira tu voto. También cambiamos el orden de la página: los juegos en desarrollo van primero.":
     "In Community, if you've already voted for an idea, pressing “Vote” again removes your vote. We also changed the page order: games in development come first.",
-  "The Sundered Sky entra en desarrollo": "The Sundered Sky enters development",
-  "Nuevo proyecto: un RPG de fantasía en un mundo de islas flotantes hechas de cubos, que se recorre en barco volador con amigos. Ya tiene su ficha en «Juegos en desarrollo».":
-    "New project: a fantasy RPG in a world of floating islands made of cubes, explored by flying ship with friends. It already has its page in “Games in development”.",
+  "Ferundra entra en desarrollo": "Ferundra enters development",
+  "Nuevo proyecto: un RPG de fantasía en un mundo hecho de cubos, para explorar solo o con amigos. Se anunció como The Sundered Sky y ahora se llama Ferundra. Ya tiene su ficha en «Juegos en desarrollo».":
+    "New project: a fantasy RPG in a world made of cubes, to explore alone or with friends. It was announced as The Sundered Sky and is now called Ferundra. It already has its page in “Games in development”.",
   "Tronk Fight a dos jugadores": "Two-player Tronk Fight",
   "Tronk Fight ya se puede jugar contra un amigo en el mismo teclado o en el mismo móvil, con un mando para cada uno. En móvil ocupa toda la pantalla y los controles no tapan a los luchadores.":
     "Tronk Fight can now be played against a friend on the same keyboard or phone, with a controller for each player. On phones it goes full screen and the controls don't cover the fighters.",
@@ -545,8 +545,8 @@ Object.assign(I18N_EN, {
     "The code had grown into a single 8,000-line file. We split it into 11 pieces, wrote the documentation, support started replying automatically and we added bot protection.",
   "5 y 6 de octubre": "October 5 and 6",
   "Tronk Fight y nuevos proyectos": "Tronk Fight and new projects",
-  "Llegó Tronk Fight, un juego de lucha con 7 luchadores, contra el bot o a dos jugadores, también en el móvil. Publicamos el tráiler de Z Tronks y presentamos The Sundered Sky.":
-    "Tronk Fight arrived: a fighting game with 7 fighters, against the bot or two players, also on mobile. We released the Z Tronks trailer and announced The Sundered Sky.",
+  "Llegó Tronk Fight, un juego de lucha con 7 luchadores, contra el bot o a dos jugadores, también en el móvil. Publicamos el tráiler de Z Tronks y presentamos nuestro RPG de fantasía, que ahora se llama Ferundra.":
+    "Tronk Fight arrived: a fighting game with 7 fighters, against the bot or two players, also on mobile. We released the Z Tronks trailer and announced our fantasy RPG, now called Ferundra.",
   "15 de octubre": "October 15",
   "Una web que de verdad nos sirve": "A website that really works for us",
   "Portada nueva, fichas completas de los juegos, diario de desarrollo, perfiles con avatares, lista de deseados, clasificación de los minijuegos y una comunidad con encuestas y panel del equipo. Por fin, la web que queríamos al empezar.":
@@ -1116,7 +1116,7 @@ Object.assign(I18N_EN, {
   "Pulsa una tarjeta para ver la ficha completa.": "Tap a card to see the full page.",
   "Z Tronks: zombis, misiones y cuatro clases.": "Z Tronks: zombies, missions and four classes.",
   "Añádelo a deseados y te aviso cuando salga.": "Add it to your wishlist and I'll tell you when it's out.",
-  "The Sundered Sky: islas flotantes y barcos voladores.": "The Sundered Sky: floating islands and flying ships.",
+  "Ferundra: Orbael le ha robado el corazón al mundo.": "Ferundra: Orbael has stolen the heart of the world.",
   "Todavía no tiene fecha, pero va avanzando.": "No date yet, but it's coming along.",
   "Aquí saldrán los juegos ya terminados.": "Finished games will show up here.",
   "De momento está vacío, pero no por mucho tiempo.": "It's empty for now, but not for long.",
@@ -1235,7 +1235,7 @@ Object.assign(I18N_EN, {
   "Z Tronks es nuestro juego de Roblox de acción y supervivencia en un apocalipsis zombi: explora una ciudad abandonada, lucha contra zombis, completa misiones y mejora a tu personaje.": "Z Tronks is our Roblox action and survival game set in a zombie apocalypse: explore an abandoned city, fight zombies, complete missions and upgrade your character.",
   "Hay cuatro clases (Gunner, Warrior, Rogue y Medic) y se puede jugar en equipo con amigos.": "There are four classes (Gunner, Warrior, Rogue and Medic) and you can play as a team with friends.",
   "Todavía no tiene fecha. Si lo añades a tu lista de deseados y pulsas «Avisarme», te avisaremos cuando salga.": "It doesn't have a date yet. If you add it to your wishlist and press “Notify me”, we'll let you know when it's out.",
-  "The Sundered Sky es un RPG de fantasía y aventuras para PC en un mundo de islas flotantes hechas de cubos, que se recorre en barco volador con amigos.": "The Sundered Sky is a fantasy adventure RPG for PC set in a world of floating islands made of cubes, explored by flying ship with friends.",
+  "Ferundra es un RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito, para explorar solo o con amigos. Al principio se llamaba The Sundered Sky.": "Ferundra is a fantasy adventure RPG for PC in a nearly endless world of cubes, to explore alone or with friends. It was first called The Sundered Sky.",
   "Todavía no tiene fecha de lanzamiento. Puedes añadirlo a tu lista de deseados para que te avisemos.": "It doesn't have a release date yet. You can add it to your wishlist so we can let you know.",
   "Ver su ficha": "See its page",
   "Hay cinco minijuegos gratis que se juegan aquí mismo, en el navegador. ¿De cuál quieres saber los controles?": "There are five free minigames you can play right here in the browser. Which one do you want the controls for?",

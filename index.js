@@ -53,7 +53,7 @@ WEB
 
 JUEGOS EN DESARROLLO
 - Z Tronks: juego de Roblox de acción y supervivencia en un apocalipsis zombi. Explorar una ciudad abandonada, luchar contra distintos tipos de zombis, completar misiones y mejorar al personaje. Clases: Gunner, Warrior, Rogue y Medic. Se puede jugar en equipo con amigos. Lanzamiento previsto: 4 de enero de 2027 (puede cambiar; la fecha actualizada está en su ficha). Tiene tráiler en YouTube.
-- The Sundered Sky: RPG de fantasía y aventuras para PC en un mundo de islas flotantes hechas de cubos, que se recorre en barco volador con amigos. Todavía no tiene fecha de lanzamiento.
+- Ferundra: RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito y distinto en cada partida, que se explora solo o con amigos. Orbael le ha arrancado el corazón al mundo y ahora solo amanece para quien le obedece. Hay selvas de árboles gigantes, pueblos, ciudades, mazmorras, criaturas que se pueden domar y siete colosos. Al principio se llamaba The Sundered Sky. Todavía no tiene fecha de lanzamiento.
 - En la ficha de cada juego (pulsando su tarjeta) hay galería, plataformas, botón "Lista de deseados" y "Avisarme cuando salga". Si el equipo cambia la fecha, llega una notificación.
 - Todavía no hay juegos publicados en "Nuestros Juegos" ni en "Roblox".
 

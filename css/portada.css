@@ -310,6 +310,28 @@ figure.project-modal-media {
   display: none;
 }
 
+/* En el móvil el rótulo va debajo de la imagen: encima taparía la portada */
+@media (max-width: 600px) {
+  figure.project-modal-media {
+    aspect-ratio: auto;
+  }
+
+  .project-modal-media img {
+    display: block;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .project-modal-caption {
+    position: static;
+    padding: 0.35rem 1.5rem;
+    border-radius: 0;
+    background: none;
+    color: var(--muted);
+    text-align: center;
+  }
+}
+
 .project-gallery {
   display: flex;
   gap: 0.6rem;

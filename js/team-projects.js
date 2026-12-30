@@ -94,6 +94,20 @@ function fetchTeamProjects() {
     .order("title", { ascending: true });
 }
 
+function studioProjectValues(project) {
+  return {
+    title: project.title,
+    section: project.section,
+    category: project.category,
+    genre: project.genre,
+    platforms: project.platforms,
+    status: project.status,
+    description: project.description.join("\n\n"),
+    image: project.image,
+    image_alt: project.imageAlt
+  };
+}
+
 async function registerStudioProjects(rows) {
   const existing = new Set(rows.map((row) => row.id));
   const pending = Object.entries(STUDIO_PROJECTS).filter(([id]) => !existing.has(id));
@@ -112,15 +126,7 @@ async function registerStudioProjects(rows) {
   const lastOrder = Math.max(0, ...rows.map((row) => row.sort_order));
   const projects = pending.filter(([id]) => !ids.has(id)).map(([id, project], index) => ({
     id,
-    title: project.title,
-    section: project.section,
-    category: project.category,
-    genre: project.genre,
-    platforms: project.platforms,
-    status: project.status,
-    description: project.description.join("\n\n"),
-    image: project.image,
-    image_alt: project.imageAlt,
+    ...studioProjectValues(project),
     sort_order: lastOrder + index + 1
   }));
 
@@ -138,12 +144,43 @@ async function registerStudioProjects(rows) {
   return !insertError;
 }
 
+// Un juego que ha cambiado de nombre (RENAMED_PROJECTS) conserva su fila: se
+// actualiza una sola vez, solo si sigue con el nombre anterior.
+async function updateRenamedProjects(rows) {
+  const renamed = rows.filter((row) => hasOldTitle(row.id, row.title));
+
+  const results = await Promise.all(renamed.map((row) => {
+    const project = STUDIO_PROJECTS[row.id];
+
+    return supabaseClient.from("projects").update({
+      ...studioProjectValues(project),
+      people: project.people || 1,
+      trailer: project.trailer || "",
+      gallery: project.gallery || [],
+      visible: true
+    }).eq("id", row.id).eq("title", row.title);
+  }));
+
+  const failed = results.find((result) => result.error);
+
+  if (failed) {
+    teamMessage(`No se pudo actualizar el juego: ${failed.error.message}`, "error");
+  }
+
+  return renamed.length > 0 && !failed;
+}
+
 async function renderTeamProjects(content) {
   let { data, error } = await fetchTeamProjects();
 
-  if (!error && await registerStudioProjects(data)) {
-    ({ data, error } = await fetchTeamProjects());
-    await loadProjectsFromDb();
+  if (!error) {
+    const registered = await registerStudioProjects(data);
+    const updated = await updateRenamedProjects(data);
+
+    if (registered || updated) {
+      ({ data, error } = await fetchTeamProjects());
+      await loadProjectsFromDb();
+    }
   }
 
   if (currentTeamTab !== "projects") {

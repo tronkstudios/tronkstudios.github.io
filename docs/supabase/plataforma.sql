@@ -156,7 +156,7 @@ create policy "Lanzamientos visibles para todos"
 
 insert into public.game_releases (project_id, title, release_date) values
   ('z-tronks', 'Z Tronks', '2027-01-04'),
-  ('the-sundered-sky', 'The Sundered Sky', null)
+  ('the-sundered-sky', 'Ferundra', null)
 on conflict (project_id) do nothing;
 
 -- Avisos pendientes: juegos que ya han salido y personas que
