@@ -22,7 +22,11 @@ const TronkNet = (() => {
     const timer = setTimeout(() => ctrl.abort(), 4000);
     return fetch(`${WORKER_URL}/turn`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", signal: ctrl.signal })
       .then((r) => r.json())
-      .then((d) => { iceServers = [...ICE, ...(Array.isArray(d.iceServers) ? d.iceServers : [])]; return iceServers; })
+      .then((d) => {
+        // Si el servidor no los da ahora, se vuelven a pedir en la próxima sala
+        if (Array.isArray(d.iceServers) && d.iceServers.length) iceServers = [...ICE, ...d.iceServers];
+        return iceServers || ICE;
+      })
       .catch(() => ICE)
       .finally(() => clearTimeout(timer));
   }
@@ -231,7 +235,9 @@ const TronkNet = (() => {
       broadcastLobby();
       render();
     } else if (id === hostId) {
-      if (playing) TronkUI.toast(L("Se ha perdido la conexión con el anfitrión."));
+      const lost = L("Se ha perdido la conexión con el anfitrión.");
+      if (playing) TronkUI.toast(lost);
+      else status = peer.ctrl ? lost : L("No se ha podido conectar. Inténtalo otra vez.");
       const wasPlaying = playing;
       leave(true);
       if (wasPlaying) TronkUI.backToMenu();

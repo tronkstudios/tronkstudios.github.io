@@ -19,6 +19,9 @@ name = "tronkstudios-support"
 main = "index.js"
 compatibility_date = "2025-09-01"
 
+# Al publicar no se borran las variables que solo estén en el panel de Cloudflare
+keep_vars = true
+
 [vars]
 # Webs que pueden usar este backend (separadas por comas, sin barra final).
 # Para probar en local puedes añadir: ,http://127.0.0.1:5500
@@ -83,10 +86,12 @@ simple = { limit = 10, period = 60 }
 [triggers]
 crons = ["0 9 * * *", "* * * * *"]
 
-
-[[analytics_engine_datasets]]
-binding = "GAME_EVENTS"
-dataset = "tronk_game_events"
+# Medición voluntaria de los minijuegos (docs/medicion-juegos.md). Está apagada:
+# antes de quitar las almohadillas hay que activar Analytics Engine en la cuenta de
+# Cloudflare. Si no, falla la publicación entera (error 10089).
+# [[analytics_engine_datasets]]
+# binding = "GAME_EVENTS"
+# dataset = "tronk_game_events"
 
 [[ratelimits]]
 name = "GAME_LIMITER"
