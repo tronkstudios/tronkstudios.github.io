@@ -203,6 +203,9 @@ El chat de Tronker responde con **Groq** (`AI_PROVIDER = "groq"`, modelo en
 - `/health` dice si la búsqueda está activa (`webSearch`).
 - Lo que sabe Tronker está en `TRONK_KNOWLEDGE` (`index.js`). Cuando cambie la
   web, actualízalo y vuelve a desplegar el Worker.
+- Mientras el Worker publicado siga contando The Sundered Sky, la web manda los
+  datos de Ferundra con cada pregunta (`withFerundra`, en `js/support.js`). Deja de
+  hacerlo sola cuando `/health` responde `knowsFerundra`.
 - Si se acaba el uso gratis del día o la IA falla, Tronker sigue entendiendo
   lo que escribe la gente con el **sistema de frases** (`js/tronker.js`): busca
   la conversación del guion de `js/support.js` que mejor encaja, aunque haya

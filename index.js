@@ -1592,7 +1592,9 @@ export default {
             launchMail: isLaunchMailConfigured(env),
             push: isPushConfigured(env),
             turnstile: Boolean(env.TURNSTILE_SECRET),
-            turn: isTurnConfigured(env)
+            turn: isTurnConfigured(env),
+            // Con esto la web deja de mandar los datos de Ferundra en cada pregunta
+            knowsFerundra: true
           },
           200,
           cors

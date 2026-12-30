@@ -11,6 +11,8 @@ resume los commits de esa etapa, que se pueden ver en el historial de GitHub.
   antiguos siguen funcionando, y la ficha se comparte como `?proyecto=ferundra`.
   Al abrir «Juegos» en el panel del equipo, la ficha guardada se actualiza sola.
 - En el móvil, el rótulo de la imagen de la ficha va debajo y ya no tapa la portada.
+- El chat con IA de Tronker recibe los datos de Ferundra con cada pregunta y ya no describe
+  el juego anterior. Después de una respuesta muy larga sigue contestando con IA.
 
 - Tronk Fight acepta órdenes desde el aviso «¡Lucha!» y registra pulsaciones breves
   entre fotogramas. Los controles se pueden consultar desde la pausa.
