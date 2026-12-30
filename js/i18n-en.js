@@ -1242,7 +1242,7 @@ Object.assign(I18N_EN, {
     "Ferundra (formerly The Sundered Sky): fantasy adventure RPG for PC in a nearly endless world of cubes that is different in every game, to explore alone or with friends. Orbael has torn out the heart of the world and now dawn only comes to those who obey him. There are giant jungles, villages, cities, dungeons, creatures you can tame and seven colossi.",
   "No tiene islas flotantes ni barco volador: eran de la idea anterior. Dilo solo si preguntan. Lo demás aún no se ha contado.":
     "It has no floating islands or flying ship: they belonged to the previous idea. Say so only if asked. Nothing else has been announced yet.",
-  "PREGUNTA DEL VISITANTE (contesta en el idioma de la pregunta)": "VISITOR'S QUESTION (answer in the language of the question)",
+  "PREGUNTA DEL VISITANTE": "VISITOR'S QUESTION",
   "Ferundra es un RPG de fantasía y aventuras para PC en un mundo de cubos casi infinito, para explorar solo o con amigos. Al principio se llamaba The Sundered Sky.": "Ferundra is a fantasy adventure RPG for PC in a nearly endless world of cubes, to explore alone or with friends. It was first called The Sundered Sky.",
   "Ver su ficha": "See its page",
   "Hay cinco minijuegos gratis que se juegan aquí mismo, en el navegador. ¿De cuál quieres saber los controles?": "There are five free minigames you can play right here in the browser. Which one do you want the controls for?",
