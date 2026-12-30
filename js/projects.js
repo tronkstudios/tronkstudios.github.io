@@ -136,6 +136,11 @@ function hasOldTitle(id, title) {
   return Boolean(renamed) && title.trim().toLowerCase() === renamed.oldTitle.toLowerCase();
 }
 
+// El nombre de ahora, aunque la base de datos conserve el anterior
+function currentTitle(id, title) {
+  return hasOldTitle(id, title) ? STUDIO_PROJECTS[id].title : title;
+}
+
 function projectStatus(project) {
   return PROJECT_STATUSES[project.status] || PROJECT_STATUSES.development;
 }

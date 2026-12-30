@@ -7,7 +7,7 @@ resume los commits de esa etapa, que se pueden ver en el historial de GitHub.
 
 - The Sundered Sky pasa a llamarse Ferundra: portada nueva, descripción nueva y sin
   el tráiler del juego anterior, en español y en inglés. Cambia también en el diario,
-  el chat de Tronker y la mascota. Las listas de deseados, los avisos y los enlaces
+  el calendario, el chat de Tronker y la mascota. Las listas de deseados, los avisos y los enlaces
   antiguos siguen funcionando, y la ficha se comparte como `?proyecto=ferundra`.
   Al abrir «Juegos» en el panel del equipo, la ficha guardada se actualiza sola.
 - En el móvil, el rótulo de la imagen de la ficha va debajo y ya no tapa la portada.

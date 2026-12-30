@@ -41,7 +41,7 @@ const AREA_LINES = {
   hero: ["Esta es la web de TronkStudios.", "Más abajo tienes los juegos y los minijuegos."],
   desarrollo: ["Estos son los juegos que estamos haciendo.", "Pulsa una tarjeta para ver la ficha completa."],
   "project:z-tronks": ["Z Tronks: zombis, misiones y cuatro clases.", "Añádelo a deseados y te aviso cuando salga."],
-  "project:the-sundered-sky": ["Ferundra: Orbael le ha robado el corazón al mundo.", "Todavía no tiene fecha, pero va avanzando."],
+  "project:the-sundered-sky": ["Ferundra: Orbael le ha robado el corazón al mundo.", "Añádelo a deseados y te aviso cuando salga."],
   juegos: ["Aquí saldrán los juegos ya terminados.", "De momento está vacío, pero no por mucho tiempo."],
   roblox: ["Aquí verás los juegos de Roblox con jugadores en directo.", "Cuando salga Z Tronks, aparecerá aquí."],
   minijuegos: ["Todos se juegan aquí mismo, gratis.", "Con la sesión iniciada, tus récords salen en la clasificación."],
